@@ -68,7 +68,11 @@ export const topics = [
 
 // Example sessions from earlier days keep the parent demo usable before play.
 export const exampleDays = [
+  {id:'math-groups', daysAgo:0, minutes:10},
   {id:'math-clock', daysAgo:1, minutes:12},
   {id:'science-insect', daysAgo:2, minutes:9},
-  {id:'jp-action', daysAgo:3, minutes:8}
+  {id:'jp-action', daysAgo:3, minutes:8},
+  {id:'jp-opposite', daysAgo:4, minutes:15},
+  {id:'en-color', daysAgo:5, minutes:11},
+  {id:'social-map', daysAgo:6, minutes:13}
 ];
