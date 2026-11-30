@@ -56,6 +56,55 @@ for (const button of levelButtons) {
   });
 }
 
+const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ruby = text => annotateFurigana(escape(text));
+const sessionMinutes = session => Math.max(0,Number(session.ms)||0)/60000;
+function dayTotalMinutes(day){ return day.sessions.reduce((sum,s)=>sum+sessionMinutes(s),0); }
+function bySubject(sessions){
+  const result=new Map();
+  for(const row of sessions){
+    const name=row.subject||'その他';
+    result.set(name,(result.get(name)||0)+sessionMinutes(row));
+  }
+  return result;
+}
+const subjectColor = subject => Object.hasOwn(SUBJECT_COLORS,subject)?SUBJECT_COLORS[subject]:'var(--rest)';
+function restMinutes(b){
+  if(Number.isFinite(b.startedAt) && Number.isFinite(b.endedAt))return Math.max(0,b.endedAt-b.startedAt)/60000;
+  if(Number.isFinite(b.minutes))return Math.max(0,b.minutes);
+  return 0;
+}
+let weekDays=[], weekSelected=0;
+function renderWeek(){
+  if(!weekDays.length)return;
+  const max=Math.max(1,...weekDays.map(dayTotalMinutes));
+  document.getElementById('bars').innerHTML=weekDays.map((d,i)=>{
+    const m=dayTotalMinutes(d);
+    const segments=[...bySubject(d.sessions)].map(([subject,minutes])=>`<span class="bar-seg" style="height:${m?minutes/m*100:0}%;background:${subjectColor(subject)}"></span>`).join('');
+    return `<button type="button" class="bar-btn" data-day="${i}" aria-label="${escape(d.date)} ${minLabel(m)}" aria-pressed="${weekSelected===i}"><span class="bar-value">${minLabel(m)}</span><span class="bar-stack" style="height:${max?m/max*100:0}%">${segments}</span></button>`;
+  }).join('');
+  document.getElementById('bars').onclick=e=>{
+    const button=e.target.closest('[data-day]');
+    if(!button)return;
+    weekSelected=Number(button.dataset.day);
+    renderWeek();
+  };
+  document.getElementById('barLabels').innerHTML=weekDays.map((d,i)=>`<span class="${i===weekSelected?'selected':''}">${escape(d.label)}</span>`).join('');
+  document.getElementById('weekTotal').textContent=minLabel(weekDays.reduce((sum,d)=>sum+dayTotalMinutes(d),0));
+  const subjects=[...new Set(weekDays.flatMap(d=>d.sessions.map(s=>s.subject)))];
+  document.getElementById('legend').innerHTML=subjects.map(name=>`<span class="legend-item"><span class="dot" style="background:${subjectColor(name)}"></span>${ruby(name)}</span>`).join('');
+  const day=weekDays[weekSelected];
+  document.getElementById('detailDate').textContent=day.date.slice(5).replace('-','/')+'（'+day.weekday.replace('曜日','')+'）';
+  document.getElementById('detailTotal').textContent=minLabel(dayTotalMinutes(day));
+  const detail=[...bySubject(day.sessions)].map(([subject,m])=>`<div class="detail-row"><span class="dot" style="background:${subjectColor(subject)}"></span><span class="detail-name">${ruby(subject)}</span><span class="detail-min">${minLabel(m)}</span></div>`);
+  if(day.breaks.length){
+    const rest=day.breaks.reduce((sum,b)=>sum+restMinutes(b),0);
+    detail.push(`<div class="detail-row"><span class="dot" style="background:var(--rest)"></span><span class="detail-name">${ruby('休憩')}</span><span class="detail-min">${minLabel(rest)}（${day.breaks.length}回）</span></div>`);
+  }
+  if(!detail.length)detail.push('<p class="setting-note">この日の学習記録はまだありません。</p>');
+  document.getElementById('detailRows').innerHTML=detail.join('');
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -230,6 +279,9 @@ async function render() {
     if (isDemo) document.getElementById('pageTitle').innerHTML=annotateFurigana('発表用デモの学習記録');
     else document.getElementById('pageTitle').innerHTML=annotateFurigana('学習記録');
     days=getDays(history);
+    weekDays=getDays(history,{weekOnly:true});
+    weekSelected=weekDays.length-1;
+    renderWeek();
     const names=[...new Set(days.flatMap(d=>d.sessions.map(s=>s.material)).filter(Boolean))];
     filter.replaceChildren(new Option('すべての教材',''),...names.map(n=>new Option(n,n)));
     filterRow.hidden=names.length===0;

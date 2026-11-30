@@ -43,6 +43,25 @@
     </div>
   </div>
 
+  <section class="content" style="padding-bottom:0">
+    <div class="chart-top-row">
+      <h2 class="section-title kanji-text">直近7日のようす</h2>
+      <span class="chart-total"><span class="kanji-text">合計</span> <strong id="weekTotal"></strong></span>
+    </div>
+    <div class="card">
+      <div class="bars" id="bars"></div>
+      <div class="bar-labels" id="barLabels"></div>
+      <div class="legend" id="legend"></div>
+      <div class="detail-box">
+        <div class="detail-top">
+          <span class="detail-date" id="detailDate"></span>
+          <span class="detail-total" id="detailTotal"></span>
+        </div>
+        <div class="detail-rows" id="detailRows"></div>
+      </div>
+    </div>
+  </section>
+
   <label class="log-filter" id="filterRow" hidden>教材
     <select id="materialFilter" aria-label="教材で記録をしぼる"></select>
   </label>
