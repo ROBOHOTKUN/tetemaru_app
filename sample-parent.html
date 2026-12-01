@@ -150,11 +150,13 @@
   </main>
 
   <nav class="tabbar">
+    <tete-glass class="dock-base" aria-hidden="true"></tete-glass>
+    <tete-glass class="dock-pick" aria-hidden="true"></tete-glass>
     <a class="tab active" href="sample-parent.html" aria-current="page">
       <span class="tab-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/></svg></span>
       ホーム
     </a>
-    <a class="tab" href="sample-log.html">
+    <a class="tab" href="sample-log.html?role=parent">
       <span class="tab-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg></span>
       学習記録
     </a>
@@ -261,7 +263,7 @@ function render() {
   }
   const more = document.createElement("a");
   more.className = "more-link pressable";
-  more.href = `sample-log.html#${d.date}`;
+  more.href = `sample-log.html?role=parent#${d.date}`;
   more.innerHTML = `この日の${annotateFurigana("詳細")}を見る ${CHEVRON}`;
   detailRowsEl.appendChild(more);
   applyKanjiLevel(currentLevel);

@@ -1,4 +1,5 @@
 // Shared by the module-based screens and the standalone sample pages.
+import('./glass-controls.js');
 const selectionMotion = (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const duration = 200;
@@ -27,7 +28,7 @@ const selectionMotion = (() => {
     group.style.setProperty('--pick-w', item.offsetWidth + 'px');
     group.style.setProperty('--pick-h', item.offsetHeight + 'px');
     if (group.classList.contains('level-picker')) {
-      const widest = Math.max(...Array.from(group.children, b => b.offsetWidth));
+      const widest = Math.max(...Array.from(group.querySelectorAll('button'), b => b.offsetWidth));
       group.style.setProperty('--pick-max', widest + 'px');
       group.style.setProperty('--pick-scale', item.offsetWidth / widest);
     }
@@ -39,6 +40,12 @@ const selectionMotion = (() => {
   function indicator(group) {
     if (!group) return;
     if (!observed.has(group)) {
+      if (group.matches('.heat-modes,.level-picker,.goal-chips')) {
+        const lens = document.createElement('tete-glass');
+        lens.className = 'choice-lens';
+        lens.setAttribute('aria-hidden', 'true');
+        group.append(lens);
+      }
       resize.observe(group);
       observed.add(group);
       group.addEventListener('pointerdown', e => {

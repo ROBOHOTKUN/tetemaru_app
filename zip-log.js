@@ -5,6 +5,7 @@ const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'child' ? 'child' : 'parent';
 const back = document.getElementById('backToRole');
 back.href = role + '.html' + (isDemo ? '?mode=demo' : '');
+document.getElementById('logHomeTab').href = back.href;
 back.setAttribute('aria-label', role === 'child' ? 'こども画面にもどる' : '保護者ホームへ戻る');
 const list = document.getElementById('logList');
 const initialDate = /^#\d{4}-\d{2}-\d{2}$/.test(location.hash) ? location.hash.slice(1) : '';

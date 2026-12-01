@@ -323,6 +323,10 @@ async function init(){
   await load(v=>{if(v.active?.status==='active'&&!Number.isFinite(v.active.since))v.active.since=Date.now()});
  }
  prefs={...profile.childPrefs,sleep:profile.preferences?.sleep===false?'off':'on'};
+ if(demo){
+  $('childLogLink').href='study-log.html?role=child&mode=demo';
+  document.querySelector('.tabbar a[aria-current="page"]').href='child.html?mode=demo';
+ }
  ui=mountChildUI(prefs,(key,value)=>{load(v=>{(v.childPrefs??={})[key]=value}).catch(()=>{})});
  subjects.forEach(([v,l])=>$('subject').add(new Option(l,v)));
  goals.forEach(([v,l])=>$('goal').add(new Option(l,v)));
