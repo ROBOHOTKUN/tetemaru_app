@@ -1116,3 +1116,8 @@ img, svg, canvas { -webkit-user-drag: none; }
 .effort-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c); }
 .effort-min { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .effort-log { text-align: center; text-decoration: none; }
+
+/* ---- 4つの まるを さわったときの 演出: おしたと わかる ていどに すこし へこむだけ ---- */
+.stage .satellite.sat-tap { animation: satFloat 4.2s ease-in-out infinite, satTap .22s ease-out; }
+@keyframes satTap { 40% { scale: .94; } }
+@media (prefers-reduced-motion: reduce) { .stage .satellite.sat-tap { animation: none; } }

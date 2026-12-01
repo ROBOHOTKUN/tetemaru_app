@@ -42,6 +42,18 @@ function renderEffort(total){
  }));
  list.hidden=!bySubject.size;
 }
+// なかよし度・がんばり の シートは、外(うしろの くらい ところ)を おしても とじる
+for(const id of ['affinitySheet','effortSheet']){
+ const sheet=document.getElementById(id);
+ sheet?.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
+}
+// 4つの まるを さわったときの かるい 演出(ぽよん と はずんで、わっかが ひろがる)
+document.addEventListener('pointerdown',e=>{
+ const sat=e.target.closest('.stage .satellite');
+ if(!sat||!e.isPrimary)return;
+ sat.classList.remove('sat-tap');void sat.offsetWidth;sat.classList.add('sat-tap');
+ clearTimeout(sat._tapTimer);sat._tapTimer=setTimeout(()=>sat.classList.remove('sat-tap'),700);
+},{passive:true});
 document.addEventListener('click',e=>{
  const tile=e.target.closest('#effortBtn');if(!tile)return;
  renderEffort(Number(tile.dataset.total)||0);

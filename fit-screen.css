@@ -14,7 +14,12 @@
 #childPhone .stage-fit {
   position: absolute; left: 0; right: 0; top: 50%; height: 392px;
   transform: translateY(-50%) scale(var(--stage-scale, 1)); transform-origin: 50% 50%;
+  /* 大きさが きまる まで かくす(もとの大きさで いちど 出てから ちぢむと、ててまるが 2回 ちがう位置に 出て見えるため) */
+  visibility: hidden;
+  animation: stageFitShow 0s 1s forwards;   /* 万一 fit-screen.js が うごかなくても 1秒で 出す */
 }
+@keyframes stageFitShow { to { visibility: visible; } }
+#childPhone .stage[data-fit="ready"] .stage-fit { visibility: visible; }
 #childPhone .swipe-hint { display: none; }
 
 /* きょうの もくひょう を コンパクトに */
