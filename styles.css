@@ -552,7 +552,8 @@ tete-glass { display: block; position: absolute; pointer-events: none; border-ra
   animation: satFloat 4.2s ease-in-out infinite;
 }
 button.satellite { cursor: pointer; }
-button.satellite:active { scale: .94; }
+:is(button,a).satellite:active { background-color: color-mix(in srgb, var(--white) 55%, var(--peach)); }
+:is(button,a).satellite.sat-accent:active { background-color: color-mix(in srgb, var(--coral) 82%, var(--coral-deep)); }
 .sat-tl { --tx: -126px; --ty: -118px; }
 .sat-tr { --tx: 126px;  --ty: -118px; transition-delay: .07s; animation-delay: -1s; }
 .sat-bl { --tx: -126px; --ty: 108px;  transition-delay: .14s; animation-delay: -2s; }
