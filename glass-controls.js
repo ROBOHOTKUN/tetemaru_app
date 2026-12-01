@@ -5,7 +5,7 @@ class TetemaruGlass extends HTMLElement {
   connectedCallback() {
     if (this.closest('.selection-copy')) return;
     const base = this.classList.contains('dock-base');
-    const radius = this.parentElement.classList.contains('goal-chips') ? 18 : 100;
+    const radius = 100;
     const light = document.createElement('span');
     light.className = 'glass-light';
     const scene = document.createElement('span');

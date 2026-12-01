@@ -465,14 +465,13 @@ input[type="range"]::-moz-range-thumb {
 .child-tab.active .child-tab-icon { background: var(--peach); }
 .child-tabbar { justify-content: space-around; height: 84px; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 
-/* The page remains visible through the floating dock. Its lens and reflections
-   are separate from the text, so only the glass travels between destinations. */
+/* An opaque card keeps the navigation readable over scrolling study content. */
 .tabbar {
   width: min(calc(100% - 28px), 354px); height: 66px;
   bottom: max(10px, env(safe-area-inset-bottom)); padding: 5px;
   isolation: isolate; border: 0; border-radius: 40px;
-  background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
-  box-shadow: 0 7px 19px rgb(95 54 68 / 18%), 0 1px 3px rgb(95 54 68 / 14%);
+  background: var(--white); backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: var(--shadow-card), inset 0 0 0 1px var(--line);
 }
 .tabbar > a { position: relative; z-index: 2; height: 100%; justify-content: center; gap: 1px; border-radius: inherit; }
 .tabbar .tab :is(.child-tab-icon,.tab-icon) { height: 25px; background: transparent; }
@@ -483,39 +482,26 @@ tete-glass { display: block; position: absolute; pointer-events: none; border-ra
   background: linear-gradient(154deg, rgb(255 255 255 / 92%) 0%, rgb(255 255 255 / 13%) 29%, transparent 53%, rgb(244 159 184 / 24%) 78%, rgb(255 255 255 / 76%) 100%);
   box-shadow: inset 0 1.5px 1px white, inset 1px -2px 3px rgb(192 113 140 / 34%);
 }
-.dock-base { inset: 0; }
+.dock-base { inset: 0; background: var(--white); opacity: .12; }
 .dock-base .glass-scene { background: rgb(255 249 251 / 48%); }
 .dock-base .glass-light { box-shadow: inset 0 1.5px 1px white, inset 0 -1px 2px rgb(143 93 112 / 43%); }
 .dock-pick {
   inset: 5px auto 5px 5px; width: calc(50% - 5px); z-index: 1;
-  box-shadow: 0 2px 5px rgb(136 72 95 / 22%);
-  transition: transform 200ms cubic-bezier(.2,.7,.25,1);
+  background: var(--peach);
 }
 .dock-pick .glass-scene { background: rgb(255 211 224 / 47%); }
-.dock-pick .glass-light { box-shadow: inset 1px 1.5px 1px white, inset -1px -2px 2px rgb(185 105 138 / 46%); }
+.dock-pick .glass-light { opacity: .24; }
+.record-tabbar .dock-pick { transform: translateX(100%); }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   :root:has(.tabbar) { view-transition-name: none; }
-  .dock-pick { view-transition-name: dock-lens; }
-  ::view-transition-group(dock-lens) { animation-duration: 200ms; animation-timing-function: cubic-bezier(.2,.7,.25,1); }
-}
-.record-tabbar .dock-pick,.tabbar:has(a:last-of-type:active) .dock-pick { transform: translateX(100%); }
-.tabbar:has(a:first-of-type:active) .dock-pick { transform: none; }
-.tabbar:has(a:active) .dock-pick .glass-light,.rim-lit .choice-lens .glass-light {
-  box-shadow: inset 0 0 0 1.5px white, inset 0 -3px 5px var(--pink-soft);
-}
-.choice-lens {
-  top: 0; left: 0; z-index: 1; width: var(--pick-w); height: var(--pick-h);
-  transform: translate(var(--pick-x),var(--pick-y)); border-radius: 999px;
-  transition: transform 200ms cubic-bezier(.2,.7,.25,1);
-}
-.level-picker .choice-lens { width: var(--pick-max); transform-origin: left; transform: translate(var(--pick-x),var(--pick-y)) scaleX(var(--pick-scale)); }
-.level-picker .glass-light { opacity: .56; }
-.goal-chips .choice-lens { border-radius: 18px; }
-.goal-chips:has(button:disabled) .choice-lens { display:none; }
-:is(.heat-modes,.level-picker).pick-ready > button { z-index: 2; }
-@media (prefers-reduced-motion: reduce) {
-  .choice-lens,.dock-pick { transition: none; }
+  .dock-pick { view-transition-name: selected-bottom-tab; }
+  ::view-transition-group(selected-bottom-tab) {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(.2,.7,.25,1);
+  }
+  ::view-transition-old(selected-bottom-tab) { animation: none; opacity: 0; }
+  ::view-transition-new(selected-bottom-tab) { animation: none; }
 }
 
 .toast {
@@ -610,7 +596,6 @@ button.satellite:active { scale: .94; }
 .is-intro .speech { translate: 0 -10px; scale: .8; }
 .speech.intro-item { transition-delay: .15s; }
 .goal-card.intro-item { transition-delay: .3s; }
-.tabbar.intro-item { transition-delay: .4s; }
 .orbit { transition: opacity .6s ease, scale .8s cubic-bezier(.34, 1.56, .64, 1); }
 .is-intro .orbit { opacity: 0; scale: .55; }
 
@@ -834,21 +819,6 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--cor
   transition-duration: 200ms, 200ms, 200ms, 0s;
 }
 .bar-labels.rim-lit::before { border-color: var(--pink-soft); }
-:is(.heat-modes,.level-picker,.goal-chips).pick-ready:has(> .choice-lens:defined)::before {
-  background: transparent; border-color: transparent; box-shadow: none;
-}
-.heat-modes .choice-lens .glass-scene { background: rgb(255 255 255 / 72%); }
-.heat-modes:has(.choice-lens:defined) {
-  background: radial-gradient(ellipse at 12% 105%, rgb(239 169 188 / 58%), transparent 44%),
-    radial-gradient(ellipse at 84% -20%, white, transparent 55%), var(--line);
-  box-shadow: inset 0 1px 3px rgb(112 78 91 / 14%);
-}
-.heat-modes .choice-lens { box-shadow: 0 2px 5px rgb(149 87 109 / 20%); }
-.level-picker .choice-lens .glass-scene { background: color-mix(in srgb, var(--coral-deep) 94%, transparent); }
-.goal-chips .choice-lens .glass-scene { background: rgb(255 250 250 / 72%); border: 2px solid var(--pick-color); }
-.pick-ready:has(button:active) .choice-lens .glass-light {
-  box-shadow: inset 0 0 0 1.5px white, inset 0 -3px 5px var(--pink-soft);
-}
 .goal-chips.pick-ready .goal-chip:focus-visible { position: relative; }
 .goal-chips.pick-ready .goal-chip:focus-visible::after {
   content: ""; position: absolute; inset: -4px; border: 2px solid var(--coral-deep);

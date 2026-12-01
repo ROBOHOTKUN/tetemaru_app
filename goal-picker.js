@@ -42,7 +42,7 @@ function chipGroup(select, {label, className, withIcon}, sync) {
     const keys = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1};
     if (!keys[e.key] || select.disabled) return;
     e.preventDefault();
-    const chips = [...list.querySelectorAll('button')];
+    const chips = [...list.children];
     const i = chips.findIndex(c => c.dataset.value === select.value);
     const next = chips[(i + keys[e.key] + chips.length) % chips.length];
     next.click();
@@ -92,7 +92,7 @@ export function mountGoalPicker(subjectSelect, goalSelect, container) {
   function sync() {
     minutes.sync();
     for (const {list, select} of groups) {
-      for (const chip of list.querySelectorAll("button")) {
+      for (const chip of list.children) {
         const on = chip.dataset.value === select.value;
         chip.setAttribute('aria-checked', String(on));
         chip.tabIndex = on ? 0 : -1;
