@@ -212,9 +212,27 @@ const affinityToastEl = document.getElementById("affinityToast");
 let displayed = null;
 const affinitySheet = document.getElementById('affinitySheet');
 const affinityStatus = document.getElementById('affinityStatus');
+// なかよし度の シート: いまの レベル・つぎの レベルまで・レベルの だんかい
+const AFFINITY_LEVELS = [[0,'はじめまして'],[30,'なかよし'],[60,'だいしんゆう'],[90,'ずっといっしょ']];
+function renderAffinitySheet(score){
+  affinityStatus.textContent = affinityLevelName(score);
+  document.getElementById('affinityScore').textContent = score;
+  document.getElementById('affinityBarFill').style.width = score + '%';
+  const next = AFFINITY_LEVELS.find(([min]) => min > score);
+  document.getElementById('affinityNext').textContent = next
+    ? 'あと ' + (next[0] - score) + '% で「' + next[1] + '」に なるよ'
+    : 'さいこうの なかよし！ これからも いっしょだよ';
+  for (const li of document.querySelectorAll('#affinitySteps li')) {
+    const min = Number(li.dataset.min);
+    const current = affinityLevelName(score) === li.querySelector('b').textContent;
+    li.classList.toggle('reached', score >= min);
+    li.classList.toggle('current', current);
+    if (current) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  }
+}
 meter.addEventListener('click', () => {
   const score = displayed ?? Number.parseInt(affinityPctEl.textContent, 10);
-  affinityStatus.textContent = score + '%　' + affinityLevelName(score);
+  renderAffinitySheet(score);
   affinitySheet.showModal();
 });
 
@@ -228,7 +246,7 @@ function renderAffinity(pct, animate = true) {
   water.style.transform = `translateY(${waterY}px)`;
   affinityPctEl.textContent = score + "%";
   meter.setAttribute('aria-label','なかよし度 '+score+'%、くわしく みる');
-  if (affinitySheet.open) affinityStatus.textContent = score + '%　' + affinityLevelName(score);
+  if (affinitySheet.open) renderAffinitySheet(score);
   displayed=score;
 }
 
@@ -240,7 +258,7 @@ function celebrateStudy() {
   affinityToastTimer = setTimeout(() => affinityToastEl.classList.remove("show"), 1600);
 }
 
-function affinityLevelName(n){return n>=90?"ずっといっしょ":n>=60?"大親友":n>=30?"なかよし":"はじめまして"}
+function affinityLevelName(n){return n>=90?"ずっといっしょ":n>=60?"だいしんゆう":n>=30?"なかよし":"はじめまして"}
 function reveal(){
  document.querySelector("#childPhone").classList.remove("is-intro");
  document.querySelector("#stage").classList.remove("is-collapsed");

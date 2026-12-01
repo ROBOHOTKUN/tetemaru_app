@@ -6,6 +6,8 @@ import {decorateSheet} from './vendor/interaction.js';
 import {waveAffinity} from './affinity.js';
 import {autoUnlock} from './autofill.js';
 import {mountGoalPicker} from './goal-picker.js';
+import {mountBackgrounds} from './backgrounds.js';
+import {mountMiniGame} from './minigame.js';
 
 const $=id=>document.getElementById(id);
 const demo=new URLSearchParams(location.search).get('mode')==='demo';
@@ -22,6 +24,8 @@ const dialog=$('flow'),body=$('flowContent'),overlay=$('lockOverlay');
 let profile,prefs,ui,channel,busy=false,pendingRefresh=false;
 let lastAffinity=null;
 let syncGoal=()=>{};
+let syncBackground=()=>false;
+let miniGame=null,bgNews=false,bgHold=false;
 
 async function ensureAffinityStart(){
  if(!profile.childPrefs?.affinityStartDay&&(demo||profile.paired)){
@@ -139,6 +143,7 @@ function showPraise(run){
  $('praiseMinutes').textContent=num;over.querySelector('.praise-time small').textContent=unit;
  $('praiseTitle').textContent=(profile.nick?profile.nick+'、':'')+'よく がんばったね！';
  $('praiseMsg').textContent=praiseLines[Math.floor(Math.random()*praiseLines.length)];
+ miniGame?.reset();
  over.hidden=false;
  for(const selector of ['main','.tabbar','.child-topbar'])document.querySelector(selector).inert=true;
  setTimeout(()=>$('praisePal').playMotion?.('happy'),700);
@@ -147,8 +152,9 @@ function showPraise(run){
  ui.setSpeech($('praiseTitle').textContent+' '+$('praiseMsg').textContent);
 }
 function closePraise(){
+ miniGame?.close();bgHold=false;
  $('praiseOverlay').hidden=true;
- paint();ui.setSpeech('がんばった じかんを きろく したよ。',{voice:false});
+ if(!paint())ui.setSpeech('がんばった じかんを きろく したよ。',{voice:false});
 }
 async function finishFast(id){
  let done=null;
@@ -160,6 +166,7 @@ async function finishFast(id){
   if(!v.history.some(s=>s.id===id))v.history.push(run);
   v.active=null;done={...run};
  });
+ if(done)bgHold=true;
  paint();if(done)showPraise(done);
 }
 function paint(){
@@ -176,6 +183,8 @@ function paint(){
  const today=dateAt();
  const totalMs=profile.history.reduce((sum,s)=>sum+(s.date===today && Number.isFinite(s.ms)?s.ms:0),0);
  showStudyHours(totalMs,profile.history.filter(s=>s.date===today));
+ const allMs=profile.history.reduce((sum,s)=>sum+(Number.isFinite(s.ms)?s.ms:0),0);
+ const newBackground=syncBackground(allMs/60000,profile.childPrefs);
  if(locked){
   $('subject').value=run.subject;
   if(goalMinutes.has(run.goal))$('goal').value=run.goal;
@@ -189,7 +198,12 @@ function paint(){
   progress();
  }
  ui.setGreeting(profile.nick+'、きょうは なにを やってみる？');
+ // あたらしい はいけいの おしらせは、ほめる画面を とじてから する
+ if(newBackground)bgNews=true;
+ const announce=bgNews&&!bgHold&&!locked;
+ if(announce){bgNews=false;ui.setSpeech('あたらしい はいけいが ひらいたよ！うえの えの ボタンを おしてみて')}
  syncGoal();
+ return announce;
 }
 // よびかたは専用のシート(child.html の #nameSheet)で変える
 const suffixes=['ちゃん','くん','さん'];
@@ -303,6 +317,7 @@ async function unlock(){
   });
   if(profile.active?.id!==id)hold=null;
   if(profile.active?.id===id){$('sheetError').textContent='パスワードが変更されました。もう一度入力してください。';return}
+  if(done)bgHold=true;
   closeSheet();paint();if(done)showPraise(done);
  });
  autoUnlock(body.querySelector('form'));
@@ -411,10 +426,11 @@ async function init(){
  }
  prefs={...profile.childPrefs,sleep:profile.preferences?.sleep===false?'off':'on'};
  if(demo){
-  document.querySelector('.sat-tr').href=$('childLogLink').href='study-log.html?role=child&mode=demo';
+  $('childLogLink').href=document.querySelector('.effort-log').href='study-log.html?role=child&mode=demo';
   document.querySelector('.tabbar a[aria-current="page"]').href='child.html?mode=demo';
  }
  ui=mountChildUI(prefs,(key,value)=>{load(v=>{(v.childPrefs??={})[key]=value}).catch(()=>{})});
+ syncBackground=mountBackgrounds((key,value)=>{load(v=>{(v.childPrefs??={})[key]=value}).catch(()=>{})});
  subjects.forEach(([v,l])=>$('subject').add(new Option(l,v)));
  goals.forEach(([v,l])=>$('goal').add(new Option(l,v)));
  const prior=profile.history.filter(row=>row.kind!=='quiz').at(-1);
@@ -441,6 +457,9 @@ async function init(){
  $('subject').onchange=()=>saveChoice(false);$('goal').onchange=()=>saveChoice(true);
  $('startBtn').onclick=transact(start);
  setupName();
+ // ゲームの ごほうびの ほしは childPrefs.gameStars に ためて、はいけいの アンロックに つかう
+ miniGame=mountMiniGame({onClose:()=>$('praiseClose').focus({preventScroll:true}),
+  onReward:n=>{load(v=>{const child=v.childPrefs??={};child.gameStars=(Number(child.gameStars)||0)+n}).catch(()=>{})}});
  $('praiseClose').onclick=closePraise;$('pauseBtn').onclick=transact(pauseTimer);$('unlockBtn').onclick=transact(unlock);
  body.onclick=e=>{
   const choice=e.target.closest('[data-topic]'),action=e.target.closest('[data-demo]');

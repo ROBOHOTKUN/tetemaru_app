@@ -24,6 +24,10 @@
       <span class="name-badge-text" id="nameBadgeText">ゆい</span>
       <svg class="name-badge-pen" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
     </button>
+    <!-- はいけいの きせかえ(べんきょうすると ふえる) -->
+    <button type="button" class="pill-btn bg-btn pressable" id="bgBtn" aria-haspopup="dialog" aria-label="はいけいを かえる">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.8" fill="currentColor" stroke="none"/><path d="M21 16l-5-5-9 9"/></svg>
+    </button>
     <button type="button" class="pill-btn voice-fixed" id="voiceToggle" aria-pressed="false" aria-disabled="true" aria-label="ててまるの声は オフ です">
       <span class="voice-on">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="4 9 9 9 13 5 13 19 9 15 4 15" fill="currentColor" stroke="none"/><path d="M16 8a5 5 0 0 1 0 8"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
@@ -223,7 +227,14 @@
       <svg viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
     </div>
     <p class="praise-msg" id="praiseMsg">ててまるも うれしいよ。</p>
+    <button type="button" class="praise-btn praise-game-btn" id="gameOpen">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
+      ごほうびの ミニゲーム
+    </button>
     <button type="button" class="start-btn praise-btn" id="praiseClose">やったー！</button>
+
+    <!-- ごほうびの ミニゲーム(3しゅるい・むずかしさを えらべる)。なかみは minigame.js が つくる -->
+    <section class="mini-game" id="miniGame" aria-label="ごほうびの ミニゲーム" hidden></section>
   </div>
 
   <nav class="tabbar child-tabbar">
@@ -244,11 +255,25 @@
   </nav>
 </div>
 
-<dialog class="flow-sheet" id="affinitySheet" aria-labelledby="affinityTitle" aria-describedby="affinityStatus affinityHint">
+<!-- なかよし度の くわしい ようす -->
+<dialog class="flow-sheet affinity-sheet" id="affinitySheet" aria-labelledby="affinityTitle" aria-describedby="affinityStatus affinityNext affinityHint">
   <form method="dialog" class="flow-content">
-    <h2 id="affinityTitle">ててまるとの なかよし度</h2>
-    <p><strong id="affinityStatus"></strong></p>
-    <p id="affinityHint">いっしょに 勉強した日は、なかよし度が あがるよ。おやすみが つづくと、少しずつ さがるよ。</p>
+    <div class="aff-head">
+      <img src="./friend-front.png" width="60" height="60" alt="">
+      <div>
+        <h2 id="affinityTitle">ててまるとの なかよし度</h2>
+        <p class="aff-level" id="affinityStatus">はじめまして</p>
+      </div>
+      <p class="aff-score"><b id="affinityScore">15</b>%</p>
+    </div>
+    <div class="aff-bar" aria-hidden="true"><i id="affinityBarFill"></i><span style="left:30%"></span><span style="left:60%"></span><span style="left:90%"></span></div>
+    <p class="aff-next" id="affinityNext">あと 15% で「なかよし」に なるよ</p>
+    <ol class="aff-steps" id="affinitySteps"><li data-min="0"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg><b>はじめまして</b><small>0%〜</small></li><li data-min="30"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg><b>なかよし</b><small>30%〜</small></li><li data-min="60"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg><b>だいしんゆう</b><small>60%〜</small></li><li data-min="90"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg><b>ずっといっしょ</b><small>90%〜</small></li></ol>
+    <div class="aff-tips" id="affinityHint">
+      <p class="aff-tips-title">なかよしに なるには</p>
+      <p><span class="aff-up">＋5%</span> いっしょに べんきょう した ひ</p>
+      <p><span class="aff-down">−2%</span> おやすみの ひが つづくと 1にちごと</p>
+    </div>
     <button type="submit" class="flow-primary">とじる</button>
   </form>
 </dialog>
@@ -260,6 +285,17 @@
     <div class="effort-total"><b id="effortTotal">0ふん</b><span id="effortCount">まだ べんきょう していないよ</span></div>
     <ul class="effort-list" id="effortList"></ul>
     <a class="flow-secondary effort-log" href="study-log.html?role=child">きろくを みる</a>
+    <button type="submit" class="flow-primary">とじる</button>
+  </form>
+</dialog>
+
+<!-- はいけいの きせかえ -->
+<dialog class="flow-sheet bg-sheet" id="bgSheet" aria-labelledby="bgTitle" aria-describedby="bgNext">
+  <form method="dialog" class="flow-content">
+    <h2 id="bgTitle">はいけいを えらぼう</h2>
+    <p class="bg-total">いままで べんきょうした じかん <b id="bgTotal">0ふん</b></p>
+    <p class="bg-next" id="bgNext"></p>
+    <div class="bg-grid" id="bgGrid"></div>
     <button type="submit" class="flow-primary">とじる</button>
   </form>
 </dialog>
