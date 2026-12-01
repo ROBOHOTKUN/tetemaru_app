@@ -86,8 +86,12 @@ function transact(fn){
 }
 function openSheet(name,title,html){
  const opening=!dialog.open;
- body.dataset.sheet=name;
- body.innerHTML='<h2 id="sheetTitle" tabindex="-1">'+text(title)+'</h2>'+html+'<p id="sheetError" role="alert"></p>';
+ const update = () => {
+   body.dataset.sheet=name;
+   body.innerHTML='<h2 id="sheetTitle" tabindex="-1">'+text(title)+'</h2>'+html+'<p id="sheetError" role="alert"></p>';
+ };
+ if (!opening && (name === "quiz" || name === "topics")) selectionMotion.change([body], update);
+ else { selectionMotion.settle(body); update(); }
  if(opening)dialog.showModal();
  const focus=body.querySelector('input')||body.querySelector('[data-reply]')||$('sheetTitle');
  focus.focus({preventScroll:true});dialog.scrollTop=0;
@@ -125,8 +129,7 @@ function paint(){
  for(const selector of ['main','.tabbar','.child-topbar'])document.querySelector(selector).inert=locked;
  const ready=profile.paired&&profile.name&&profile.nick;
  $('subject').disabled=$('goal').disabled=!ready||locked;
- $('startBtn').disabled=false;$('quizBtn').disabled=!ready||locked;
- $('startLabel').textContent='勉強モード（タイマー）';
+ $('startBtn').disabled=false;
  $('nicknameBtn').hidden=demo||!ready;
  const count=profile.history.filter(s=>s.date===dateAt()).length;
  const tile=document.querySelector('.sat-tr');
@@ -345,7 +348,7 @@ async function init(){
   });
  }
  $('subject').onchange=()=>saveChoice(false);$('goal').onchange=()=>saveChoice(true);
- $('startBtn').onclick=transact(start);$('quizBtn').onclick=transact(pickTopic);
+ $('startBtn').onclick=transact(start);
  $('nicknameBtn').onclick=nickname;$('pauseBtn').onclick=transact(pauseTimer);$('unlockBtn').onclick=transact(unlock);
  body.onclick=e=>{
   const choice=e.target.closest('[data-topic]'),action=e.target.closest('[data-demo]');

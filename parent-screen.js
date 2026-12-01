@@ -135,6 +135,7 @@ function setLevel(){
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
   }
+  selectionMotion.indicator($('levelPicker'));
   applyKanjiLevel(level);
 }
 function showDashboard(selectedDate){
@@ -175,7 +176,8 @@ function showDashboard(selectedDate){
     $(name).checked=prefs()[name]!==false;
     $(name).onchange=async()=>{
       try{
-        if(await savePreference(name,$(name).checked) && name==='notif')updateBadge();
+        if(name==='notif') selectionMotion.change([badge.closest('.goal-row')], updateBadge);
+        await savePreference(name,$(name).checked);
       }catch{message('設定を保存できませんでした。');}
     };
   }
@@ -187,8 +189,14 @@ function showDashboard(selectedDate){
   $('levelPicker').onclick=async e=>{
     const button=e.target.closest('[data-level]');
     if(!button)return;
-    try{ if(await savePreference('kanjiLevel',Number(button.dataset.level))){level=Number(button.dataset.level);setLevel();} }
-    catch{message('設定を保存できませんでした。');}
+    const next = Number(button.dataset.level);
+    if (level === next) return;
+    selectionMotion.change([dashboard.querySelector('main.content')], () => { level=next; setLevel(); });
+    try{ await savePreference('kanjiLevel',level); }
+    catch{
+      if (level === next) { level=Number(prefs().kanjiLevel)||3; setLevel(); }
+      message('設定を保存できませんでした。');
+    }
   };
   $('settingsButton').onclick=settings;
   $('demoReset').onclick=()=>sheet('デモを最初に戻しますか？','<p>デモで選んだ教科と今回の学習記録を消して、選択画面に戻ります。</p>'+action('demo-reset','デモをリセットする'));
@@ -201,8 +209,17 @@ function renderDay(){
     const segments=[...bySubject(d.sessions)].map(([subject,minutes])=>`<span class="bar-seg" style="height:${m?minutes/m*100:0}%;background:${color(subject)}"></span>`).join('');
     return `<button type="button" class="bar-btn" data-day="${i}" aria-label="${escape(d.date)} ${minuteText(m)}" aria-pressed="${selected===i}"><span class="bar-value">${minuteText(m)}</span><span class="bar-stack" style="height:${m/max*100}%">${segments}</span></button>`;
   }).join('');
-  $('bars').onclick=e=>{const button=e.target.closest('[data-day]');if(button){selected=Number(button.dataset.day);renderDay();$('bars').children[selected].focus({preventScroll:true});}};
+  $('bars').onclick=e=>{
+    const button=e.target.closest('[data-day]');
+    if(!button || selected===Number(button.dataset.day))return;
+    selectionMotion.change([$('detailRows').closest('.detail-box'),$('questionList').closest('section')],()=>{
+      selected=Number(button.dataset.day);
+      renderDay();
+    });
+    $('bars').children[selected].focus({preventScroll:true});
+  };
   $('barLabels').innerHTML=days.map((d,i)=>`<span class="${i===selected?'selected':''}">${escape(d.label)}</span>`).join('');
+  selectionMotion.indicator($('barLabels'));
   $('detailDate').textContent=day.date.slice(5).replace('-','/')+'（'+day.weekday.replace('曜日','')+'）';
   $('detailTotal').textContent=minuteText(total(day.sessions));
   const detail=[...bySubject(day.sessions)].map(([subject,m])=>`<div class="detail-row"><span class="dot" style="background:${color(subject)}"></span><span class="detail-name">${ruby(subject)}</span><span class="detail-min">${minuteText(m)}</span></div>`);
@@ -235,10 +252,11 @@ function renderQuestions(day){
       <div hidden><div class="qa-body"><div class="qa-question">${quiz?'こたえの説明':'自分で気づいたこと'}</div><p>${ruby(insight||'記入なし')}</p>${hints}${s.done && s.done!==insight?'<p>'+(quiz?'えらんだこたえ　':'できたこと　')+ruby(s.done)+'</p>':''}${s.next?'<p>次に取り組むこと　'+ruby(s.next)+'</p>':''}</div></div>`;
       const button=wrap.firstElementChild, body=wrap.lastElementChild;
       button.onclick=async()=>{
-        body.hidden=!body.hidden;
-        wrap.classList.toggle('is-open',!body.hidden);
-        button.setAttribute('aria-expanded',String(!body.hidden));
-        if(body.hidden||reviewed)return;
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        selectionMotion.disclose(body, open);
+        wrap.classList.toggle('is-open',open);
+        button.setAttribute('aria-expanded',String(open));
+        if(!open||reviewed)return;
         try{
           if(isDemo)await savePreference('reviewed',{...prefs().reviewed,[key]:true});
           else {

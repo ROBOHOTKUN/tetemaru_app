@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <title>ててまる 学習記録</title>
 <link rel="stylesheet" href="styles.css">
+<script src="selection-motion.js"></script>
 <script src="data.js"></script><script src="trial-data.js"></script>
 </head>
 <body>
@@ -59,12 +60,17 @@ const levelPickerEl = document.getElementById("levelPicker");
 let currentLevel = getKanjiLevel();
 levelPickerEl.querySelectorAll(".level-btn").forEach((btn) => {
   btn.classList.toggle("active", Number(btn.dataset.level) === currentLevel);
+  btn.setAttribute("aria-pressed",String(btn.classList.contains("active")));
   btn.addEventListener("click", () => {
+    if (currentLevel === Number(btn.dataset.level)) return;
     currentLevel = Number(btn.dataset.level);
-    setKanjiLevel(currentLevel);
+    selectionMotion.change([document.querySelector("main.content")], () => setKanjiLevel(currentLevel));
     levelPickerEl.querySelectorAll(".level-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    levelPickerEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",String(b === btn)));
+    selectionMotion.indicator(levelPickerEl);
   });
 });
+selectionMotion.indicator(levelPickerEl);
 
 const logListEl = document.getElementById("logList");
 const openDate = location.hash ? location.hash.slice(1) : null;
@@ -103,6 +109,7 @@ WEEK_DETAIL.slice().reverse().forEach((d) => {
 
   const panel = document.createElement("div");
   panel.className = "accordion-panel";
+  panel.hidden = true;
 
   const sessionsHtml = d.sessions.map((s) => `
     <div class="log-session">
@@ -132,10 +139,10 @@ WEEK_DETAIL.slice().reverse().forEach((d) => {
 
   panel.innerHTML = `<div class="log-body">${sessionsHtml}${emptyHtml}${breaksHtml}</div>`;
 
-  function setOpen(v) {
+  function setOpen(v, animate = true) {
     card.classList.toggle("is-open", v);
     head.setAttribute("aria-expanded", String(v));
-    panel.style.maxHeight = v ? panel.scrollHeight + 40 + "px" : "0";
+    selectionMotion.disclose(panel, v, animate);
   }
   head.addEventListener("click", () => setOpen(!card.classList.contains("is-open")));
 
@@ -144,7 +151,7 @@ WEEK_DETAIL.slice().reverse().forEach((d) => {
   card.appendChild(panel);
   logListEl.appendChild(card);
 
-  if (d.date === openDate) requestAnimationFrame(() => setOpen(true));
+  if (d.date === openDate) requestAnimationFrame(() => setOpen(true, false));
 });
 
 if (openDate) {

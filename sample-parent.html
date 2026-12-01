@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <title>ててまる 保護者ホーム</title>
 <link rel="stylesheet" href="styles.css">
+<script src="selection-motion.js"></script>
 <script src="data.js"></script><script src="trial-data.js"></script>
 </head>
 <body>
@@ -175,7 +176,7 @@ for(const id of ['sleep','notif']){
 }
 const note=document.getElementById('notif');
 function showBadge(){badge.style.visibility=note.checked?'visible':'hidden'}
-note.addEventListener('change',showBadge);showBadge();
+note.addEventListener('change',()=>selectionMotion.change([badge.closest('.goal-row')],showBadge));showBadge();
 const totals = WEEK_DETAIL.map((d) => dayTotalMinutes(d));
 const maxTotal = Math.max(1, ...totals);
 let selected = WEEK_DETAIL.length-1; // 土曜日をデフォルト表示
@@ -226,7 +227,11 @@ function render() {
       stack.appendChild(seg);
     });
     btn.appendChild(stack);
-    btn.addEventListener("click", () => { selected = i; render(); });
+    btn.addEventListener("click", () => {
+      if (selected === i) return;
+      selectionMotion.change([detailRowsEl.closest(".detail-box")], () => { selected = i; render(); });
+      barsEl.children[i].focus({preventScroll:true});
+    });
     barsEl.appendChild(btn);
 
     const lab = document.createElement("span");
@@ -235,6 +240,7 @@ function render() {
     labelsEl.appendChild(lab);
   });
 
+  selectionMotion.indicator(labelsEl);
   const d = WEEK_DETAIL[selected];
   const total = totals[selected];
   const subjectTotals = daySubjectTotals(d);
@@ -288,6 +294,7 @@ QUESTIONS.forEach((q) => {
 
   const panel = document.createElement("div");
   panel.className = "accordion-panel";
+  panel.hidden = true;
   panel.innerHTML = `
     <div class="qa-body">
       <div class="qa-question">${annotateFurigana("質問")}:${annotateFurigana(q.question)}</div>
@@ -299,7 +306,7 @@ QUESTIONS.forEach((q) => {
     const open = !wrap.classList.contains("is-open");
     wrap.classList.toggle("is-open", open);
     btn.setAttribute("aria-expanded", String(open));
-    panel.style.maxHeight = open ? panel.scrollHeight + "px" : "0";
+    selectionMotion.disclose(panel, open);
   });
 
   wrap.appendChild(btn);
@@ -316,12 +323,17 @@ const levelPickerEl = document.getElementById("levelPicker");
 let currentLevel = getKanjiLevel();
 levelPickerEl.querySelectorAll(".level-btn").forEach((btn) => {
   btn.classList.toggle("active", Number(btn.dataset.level) === currentLevel);
+  btn.setAttribute("aria-pressed",String(btn.classList.contains("active")));
   btn.addEventListener("click", () => {
+    if (currentLevel === Number(btn.dataset.level)) return;
     currentLevel = Number(btn.dataset.level);
-    setKanjiLevel(currentLevel);
+    selectionMotion.change([document.querySelector("main.content")], () => setKanjiLevel(currentLevel));
     levelPickerEl.querySelectorAll(".level-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    levelPickerEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",String(b === btn)));
+    selectionMotion.indicator(levelPickerEl);
   });
 });
+selectionMotion.indicator(levelPickerEl);
 render();
 applyKanjiLevel(currentLevel);
 </script>

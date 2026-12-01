@@ -3,6 +3,7 @@
   --coral: #F2707E;
   --coral-deep: #C9435A;
   --peach: #FFE8E1;
+  --goal-tile: #FFF6F2;
   --ink: #1C1A1E;
   --bg: #FFF7F3;
   /* 補助色 */
@@ -381,6 +382,11 @@ input[type="range"]::-moz-range-thumb {
 }
 .pill-btn[aria-pressed="false"] { color: var(--muted); }
 .voice-on, .voice-off { display: inline-flex; align-items: center; gap: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  #voiceToggle :is(.voice-on,.voice-off) { animation: selection-appear 200ms ease-out; }
+  .heat-off { transition: background-color 200ms ease-out, color 200ms ease-out; }
+}
+@keyframes selection-appear { from { opacity: .6; } to { opacity: 1; } }
 .pill-btn[aria-pressed="true"] .voice-off,
 .pill-btn[aria-pressed="false"] .voice-on { display: none; }
 .child-content { padding: 6px 20px 116px; align-items: center; gap: 18px; }
@@ -610,7 +616,9 @@ button.satellite:active { scale: .94; }
   touch-action: manipulation; color: var(--ink);
 }
 #childPhone #pauseBtn { justify-content: center; }
-#childPhone #quizBtn { min-height: 44px; justify-content: center; }
+#childPhone .goal-card { padding-bottom: 22px; }
+#childPhone .goal-card .start-btn { margin-top: 8px; }
+#childPhone .goal-card .start-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .unlock-btn:focus-visible { outline: 3px solid var(--coral-deep); outline-offset: 3px; }
 
 /* ---- 学習記録(study-log) ---- */
@@ -734,6 +742,49 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--cor
 .heat-modes button { flex: 1; padding: 9px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; background: transparent; color: inherit; cursor: pointer; }
 .heat-modes button[aria-pressed="true"] { background: var(--white); color: var(--coral-deep); }
 .heat-modes button:focus-visible { outline: 2px solid var(--coral-deep); outline-offset: 2px; }
+.heat-settings { display: flex; flex-direction: column; gap: 14px; }
+.selection-frame { display: flow-root; position: relative; min-width: 0; }
+.selection-frame:has(> main.content) { flex: 1; }
+.selection-running { overflow: clip; }
+.selection-copy { position: absolute !important; inset: 0 0 auto; pointer-events: none; }
+:is(.heat-modes,.level-picker,.goal-chips,.bar-labels) { position: relative; isolation: isolate; }
+.pick-ready::before {
+  content: ""; position: absolute; left: 0; top: 0; pointer-events: none;
+  width: var(--pick-w); height: var(--pick-h); box-sizing: border-box;
+  transform: translate(var(--pick-x),var(--pick-y)); border-radius: 999px;
+  transition: transform 200ms cubic-bezier(.2,.7,.25,1), background-color 200ms, border-color 200ms;
+}
+.heat-modes.pick-ready::before { background: var(--white); }
+.level-picker.pick-ready::before { background: var(--coral-deep); }
+.level-picker.pick-ready::before {
+  width: var(--pick-max); border-radius: 0;
+  clip-path: inset(0 calc(100% - var(--pick-w)) 0 0 round 999px);
+  transition: transform 200ms cubic-bezier(.2,.7,.25,1), clip-path 200ms cubic-bezier(.2,.7,.25,1);
+}
+:is(.heat-modes,.level-picker).pick-ready button { position: relative; }
+.heat-modes.pick-ready button[aria-pressed="true"], .level-picker.pick-ready .level-btn.active { background: transparent; }
+.level-picker button:focus-visible { outline: 2px solid var(--coral-deep); outline-offset: 2px; }
+.bar-labels.pick-ready::before { border-bottom: 2px solid var(--coral-deep); border-radius: 0; margin-top: 2px; }
+.goal-chips.pick-ready:has(.goal-chip:disabled)::before { display: none; }
+.goal-chips.pick-ready::before {
+  z-index: 1; border: 2px solid var(--pick-color); border-radius: 18px; background: var(--white);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--pick-color) 25%, transparent);
+}
+.goal-chips.pick-ready .goal-chip > * { position: relative; z-index: 2; }
+.goal-chips.pick-ready .goal-chip:focus-visible { position: relative; }
+.goal-chips.pick-ready .goal-chip:focus-visible::after {
+  content: ""; position: absolute; inset: -4px; border: 2px solid var(--coral-deep);
+  border-radius: inherit; z-index: 3; pointer-events: none;
+}
+.goal-pick-subject .goal-chips.pick-ready .goal-chip[aria-checked="true"]:enabled {
+  background: var(--goal-tile); border-color: transparent; box-shadow: none;
+}
+.switch .knob { transition: transform 200ms cubic-bezier(.2,.7,.25,1); }
+.switch input:checked ~ .knob { left: 3px; transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) {
+  .pick-ready::before, .level-picker.pick-ready::before, .level-picker .level-btn, .switch :is(.track,.knob), .bars .bar-btn,
+  .goal-pick-subject .goal-chip, .heat-modes button, .heat-off, .accordion-panel, .chevron { transition: none; }
+}
 #heatSheet [hidden] { display: none; }
 .heat-readout { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .heat-readout .temp-value { width: auto; font-size: 34px; }
@@ -772,14 +823,12 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--cor
 }
 .goal-chip:focus-visible { outline: 2.5px solid var(--coral-deep); outline-offset: 2px; }
 .goal-chip:disabled { cursor: default; opacity: .5; }
-.goal-chip.is-picked { animation: chipPop .32s cubic-bezier(.34,1.56,.64,1); }
-@keyframes chipPop { 0% { scale: .92; } 60% { scale: 1.06; } 100% { scale: 1; } }
 
 /* なにを: 3つずつ並ぶ、教科の色のアイコン付きタイル */
 .goal-pick-subject .goal-chips { grid-template-columns: repeat(3, 1fr); }
 .goal-pick-subject .goal-chip {
   --c: #9C8FA0; flex-direction: column; gap: 3px; min-height: 62px; padding: 7px 4px 6px; border-radius: 18px;
-  background: #FFF6F2; border: 2px solid transparent; font-size: 12.5px; white-space: nowrap;
+  background: var(--goal-tile); border: 2px solid transparent; font-size: 12.5px; white-space: nowrap;
 }
 .goal-chip[data-subject="算数"] { --c: #C9435A; }
 .goal-chip[data-subject="国語"] { --c: #E85D6F; }
@@ -806,7 +855,6 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--cor
 }
 @media (prefers-reduced-motion: reduce) {
   .goal-chip { transition: none; }
-  .goal-chip.is-picked { animation: none; }
 }
 
 /* ---- なんぷん スライダー(goal-picker.js) ---- */

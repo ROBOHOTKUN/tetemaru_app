@@ -26,11 +26,14 @@ function showLevel() {
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
   }
+  selectionMotion.indicator(document.getElementById('levelPicker'));
   applyKanjiLevel(level);
 }
 for (const button of levelButtons) {
   button.addEventListener('click', async () => {
     const next=Number(button.dataset.level);
+    if (level === next) return;
+    selectionMotion.change([list], () => { level=next; showLevel(); });
     try {
       if (isDemo) localStorage.setItem(demoPrefsKey,JSON.stringify({...demoPreferences(),kanjiLevel:next}));
       else {
@@ -40,8 +43,7 @@ for (const button of levelButtons) {
         });
         if (role==='parent' && !parentAllowed(state)) {await render(); return;}
       }
-      level=next;
-      showLevel();
+
     } catch {
       list.replaceChildren(element('p','log-empty','かんじレベルを保存できませんでした。もう一度画面を開いてください。'));
     }
@@ -165,16 +167,15 @@ function dayCard(day, latest) {
   }
   if (!day.sessions.length) body.append(element('p','log-empty','この日の記録はまだありません。'));
   panel.append(body);
-  function toggle(open) {
+  function toggle(open, animate = true) {
     card.classList.toggle('is-open',open);
     head.setAttribute('aria-expanded',String(open));
-    panel.hidden=!open;
-    panel.style.maxHeight=open?'none':'0';
+    selectionMotion.disclose(panel, open, animate);
     if (open) openDates.add(day.date); else openDates.delete(day.date);
   }
   head.addEventListener('click',()=>toggle(!openDates.has(day.date)));
   card.append(head,bar,panel);
-  toggle(openDates.has(day.date));
+  toggle(openDates.has(day.date), false);
   return card;
 }
 
@@ -199,8 +200,7 @@ function drawCards() {
   showLevel();
 }
 filter.addEventListener('change',()=>{
-  material=filter.value;
-  drawCards();
+  selectionMotion.change([list], () => { material=filter.value; drawCards(); });
 });
 
 async function render() {

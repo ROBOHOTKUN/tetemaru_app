@@ -52,6 +52,7 @@ let heatOn = prefs.heatOn !== false && prefs.heatOn !== "off" && prefs.heatOn !=
 let manualHeat = savedHeat >= HEAT_MIN && savedHeat <= HEAT_MAX ? savedHeat : HEAT_DEFAULT;
 let heatMode = prefs.heatMode === "auto" ? "auto" : "manual";
 const modeButtons = heatSheet.querySelectorAll("[data-heat-mode]");
+const manualControls = heatSheet.querySelectorAll(".temp-row, .heat-ticks, .heat-zone, .heat-safety, .heat-note");
 let roomTemperature = null;
 // The device bridge can publish fresh Celsius readings, or null on disconnect.
 window.addEventListener("tetemaru-room-temperature", ({detail}) => {
@@ -64,11 +65,12 @@ function renderHeat() {
   heat.value = hasReading
     ? Math.max(HEAT_MIN, Math.min(HEAT_MAX, HEAT_DEFAULT + Math.round((22 - roomTemperature) / 3)))
     : manualHeat;
-  for (const control of heatSheet.querySelectorAll(".temp-row, .heat-ticks, .heat-zone, .heat-safety, .heat-note")) control.hidden = automatic;
+  for (const control of manualControls) control.hidden = automatic;
   heat.disabled = automatic;
   for (const button of modeButtons) {
     button.setAttribute("aria-pressed", String(button.dataset.heatMode === heatMode));
   }
+  selectionMotion.indicator(heatSheet.querySelector(".heat-modes"));
   const [, zone, note] = HEAT_ZONES.find(([max]) => Number(heat.value) <= max);
   heatLabel.textContent = !heatOn ? "オフ" : automatic && !hasReading ? "自動" : heat.value + "ど";
   heatSatValue.textContent = heatLabel.textContent;
@@ -81,21 +83,27 @@ function renderHeat() {
 }
 for (const button of modeButtons) {
   button.addEventListener("click", () => {
-    heatMode = button.dataset.heatMode;
-    setPref("heatMode", heatMode);
-    renderHeat();
+    if (heatMode === button.dataset.heatMode) return;
+    selectionMotion.change([heatSheet.querySelector(".heat-settings")], () => {
+      heatMode = button.dataset.heatMode;
+      setPref("heatMode", heatMode);
+      renderHeat();
+    });
   });
 }
 heat.addEventListener("input", () => {
+  selectionMotion.settle(heat);
   manualHeat = Number(heat.value);
   if (!heatOn) { heatOn = true; setPref("heatOn", true); }
   setPref("heat", heat.value);
   renderHeat();
 });
 heatOff.addEventListener("click", () => {
-  heatOn = !heatOn;
-  setPref("heatOn", heatOn);
-  renderHeat();
+  selectionMotion.change([heatSheet.querySelector(".heat-settings")], () => {
+    heatOn = !heatOn;
+    setPref("heatOn", heatOn);
+    renderHeat();
+  });
 });
 renderHeat();
 function openHeatSheet() {

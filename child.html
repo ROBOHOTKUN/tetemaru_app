@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#FFF0EA">
 <title>ててまる こども画面</title>
 <link rel="stylesheet" href="styles.css">
+<script src="selection-motion.js"></script>
 
 <script src="voice.js"></script>
 <script type="module" src="./viewer.js"></script>
@@ -92,9 +93,8 @@
       <div hidden><select id="subject" aria-label="きょうの きょうか"></select><select id="goal" aria-label="きょうの めあて"></select></div>
       <button class="start-btn" id="startBtn" disabled>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20"/></svg>
-        <span id="startLabel">勉強モード（タイマー）</span>
+        勉強をはじめる
       </button>
-      <button type="button" class="pill-btn" id="quizBtn" disabled>問題モードで あそぶ</button>
       <button type="button" class="pill-btn" id="nicknameBtn" hidden>よびかたを かえる</button>
     </div>
   </main>
@@ -113,6 +113,7 @@
         <button type="button" data-heat-mode="auto">自動</button>
         <button type="button" data-heat-mode="manual">手動</button>
       </div>
+      <div class="heat-settings">
       <div class="heat-readout" aria-live="polite">
         <span>設定温度</span>
         <span class="temp-value" id="heatLabel">37ど</span>
@@ -127,6 +128,7 @@
       <div class="heat-ticks" aria-hidden="true"><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span></div>
       <button type="button" class="heat-off" id="heatOff" aria-pressed="false">あたためを とめる</button>
       <p class="heat-safety">えらべる おんどは 34ど から 40ど までだよ。</p>
+      </div>
       <button class="sheet-close pressable" data-close>できた</button>
     </div>
   </div>
