@@ -109,6 +109,10 @@
         ててまるの あたたかさ
       </span>
       <!-- ぬいぐるみ自体を温めるヒーター。ぎゅっとしたときに服の上から温かく感じる、やけどしない範囲(34〜40ど) -->
+      <div class="heat-modes" role="group" aria-label="温度調整モード">
+        <button type="button" data-heat-mode="auto">じどう</button>
+        <button type="button" data-heat-mode="manual">しゅどう</button>
+      </div>
       <div class="heat-readout">
         <span class="temp-value" id="heatLabel">37ど</span>
         <span class="heat-zone" id="heatZone">ひとはだ</span>
@@ -121,7 +125,7 @@
       </div>
       <div class="heat-ticks" aria-hidden="true"><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span></div>
       <button type="button" class="heat-off" id="heatOff" aria-pressed="false">あたためを とめる</button>
-      <p class="heat-safety">やけど しないように、40ど より あつく ならないよ。</p>
+      <p class="heat-safety">えらべる おんどは 34ど から 40ど までだよ。</p>
       <button class="sheet-close pressable" data-close>できた</button>
     </div>
   </div>

@@ -48,20 +48,42 @@ const HEAT_ZONES = [
   [40, "しっかり", "さむい ひに ぴったりの あたたかさ。"],
 ];
 const savedHeat = Number(prefs.heat);
-let heatOn = prefs.heatOn !== false && prefs.heatOn !== "off";
-heat.value = savedHeat >= HEAT_MIN && savedHeat <= HEAT_MAX ? String(savedHeat) : String(HEAT_DEFAULT);
+let heatOn = prefs.heatOn !== false && prefs.heatOn !== "off" && prefs.heatOn !== "false";
+let manualHeat = savedHeat >= HEAT_MIN && savedHeat <= HEAT_MAX ? savedHeat : HEAT_DEFAULT;
+let heatMode = prefs.heatMode === "auto" ? "auto" : "manual";
+const modeButtons = heatSheet.querySelectorAll("[data-heat-mode]");
 function renderHeat() {
+  const automatic = heatMode === "auto";
+  const hour = new Date().getHours();
+  const night = hour >= 21 || hour < 7;
+  heat.value = automatic ? (night ? 35 : 37) : manualHeat;
+  heat.disabled = automatic;
+  for (const button of modeButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.heatMode === heatMode));
+  }
   const [, zone, note] = HEAT_ZONES.find(([max]) => Number(heat.value) <= max);
   heatLabel.textContent = heatOn ? heat.value + "ど" : "オフ";
   heatSatValue.textContent = heatOn ? heat.value + "ど" : "オフ";
   heatZone.textContent = heatOn ? zone : "おやすみ";
-  heatNote.textContent = heatOn ? note : "いまは あたためて いないよ。";
+  heatNote.textContent = !heatOn ? "いまは あたためて いないよ。" : automatic
+    ? "じどうは あさ7じから 37ど、よる9じから 35どだよ。"
+    : note;
   heat.setAttribute("aria-valuetext", heat.value + "ど " + zone);
   heatOff.setAttribute("aria-pressed", String(!heatOn));
   heatOff.textContent = heatOn ? "あたためを とめる" : "あたためる";
   heatSheet.classList.toggle("is-off", !heatOn);
 }
+for (const button of modeButtons) {
+  button.addEventListener("click", () => {
+    heatMode = button.dataset.heatMode;
+    setPref("heatMode", heatMode);
+    renderHeat();
+  });
+}
+setInterval(() => { if (heatOn && heatMode === "auto") renderHeat(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) renderHeat(); });
 heat.addEventListener("input", () => {
+  manualHeat = Number(heat.value);
   if (!heatOn) { heatOn = true; setPref("heatOn", true); }
   setPref("heat", heat.value);
   renderHeat();
@@ -75,7 +97,8 @@ renderHeat();
 function openHeatSheet() {
   heatSheet.hidden = false;
   requestAnimationFrame(() => heatSheet.classList.add("open"));
-  heat.focus();
+  renderHeat();
+  heatSheet.querySelector('[data-heat-mode][aria-pressed="true"]').focus();
 }
 function closeHeatSheet() {
   heatSheet.classList.remove("open");

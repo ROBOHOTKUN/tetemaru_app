@@ -729,6 +729,10 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--cor
 }
 
 /* ---- ててまるの あたたかさ(34〜40ど) ---- */
+#heatSheet .sheet-panel { max-height: 95dvh; overflow-y: auto; }
+.heat-modes { display: flex; gap: 4px; padding: 4px; background: var(--line); border-radius: 999px; }
+.heat-modes button { flex: 1; padding: 9px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; background: transparent; color: inherit; cursor: pointer; }
+.heat-modes button[aria-pressed="true"] { background: var(--white); color: var(--coral-deep); }
 .heat-readout { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .heat-readout .temp-value { width: auto; font-size: 34px; }
 .heat-zone {
