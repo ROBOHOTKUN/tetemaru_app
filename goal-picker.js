@@ -3,14 +3,19 @@
 // select の値や disabled を変えたあとは、返り値の sync() を呼ぶとチップに反映される。
 
 const ICONS = {
-  '算数': '<path d="M12 5v14M5 12h14"/>',
-  '国語': '<text x="12" y="17" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none">あ</text>',
+  // さんすう: たす・ひく・かける・わる
+  '算数': '<path d="M7 4v6M4 7h6M14 7h6M4.8 14.8l4.4 4.4M9.2 14.8l-4.4 4.4M14 17h6"/><circle cx="17" cy="14" r="1.1" fill="currentColor" stroke="none"/><circle cx="17" cy="20" r="1.1" fill="currentColor" stroke="none"/>',
+  // こくご: ノートと えんぴつ
+  '国語': '<rect x="3.5" y="3" width="12" height="18" rx="2"/><path d="M6.8 8h5.4M6.8 12h5.4M6.8 16h2.6"/><path d="M20.6 9.4a1.5 1.5 0 0 1 0 2.1L14.8 17.3l-2.8.7.7-2.8 5.8-5.8a1.5 1.5 0 0 1 2.1 0z" fill="currentColor" fill-opacity=".3"/>',
   '英語': '<text x="12" y="17" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor" stroke="none">A</text>',
-  '理科': '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>',
-  '社会': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-  'そのほか': '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  // りか: えきたいと あわの はいった フラスコ
+  '理科': '<path d="M9 3h6M10.3 3v5.8L5 18.2A1.9 1.9 0 0 0 6.7 21h10.6a1.9 1.9 0 0 0 1.7-2.8L13.7 8.8V3"/><path d="M7.4 14.5h9.2l2 3.7a1.6 1.6 0 0 1-1.4 2.3H6.8a1.6 1.6 0 0 1-1.4-2.3z" fill="currentColor" fill-opacity=".35" stroke="none"/><circle cx="10.6" cy="17.4" r="1" fill="currentColor" stroke="none"/><circle cx="13.8" cy="16.4" r=".8" fill="currentColor" stroke="none"/><circle cx="12.2" cy="11.6" r=".7" fill="currentColor" stroke="none"/>',
+  // しゃかい: ちずと ピン
+  '社会': '<path d="M3 6.5 8.5 4.5 15.5 7 21 5v12.5l-5.5 2-7-2.5L3 19z"/><path d="M8.5 4.5V17M15.5 7v12.5" stroke-width="1.6"/><path d="M12 15.6s-2.9-2.9-2.9-5a2.9 2.9 0 0 1 5.8 0c0 2.1-2.9 5-2.9 5z" fill="currentColor" stroke="none"/>',
+  // そのほか: まる・さんかく・しかく・ほし
+  'そのほか': '<circle cx="7.5" cy="7.5" r="3.5"/><path d="M16.5 3.6l4 7h-8z"/><rect x="4" y="13.5" width="7" height="7" rx="1.5"/><path d="m16.5 13.2 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="currentColor" fill-opacity=".35"/>',
 };
-const icon = value => `<svg class="goal-chip-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[value] || ICONS['そのほか']}</svg>`;
+const icon = value => `<svg class="goal-chip-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[value] || ICONS['そのほか']}</svg>`;
 
 function chipGroup(select, {label, className, withIcon}, sync) {
   const group = document.createElement('div');

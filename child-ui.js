@@ -1,10 +1,52 @@
 // The interactive controls and heart gauge use the ZIP child screen's behavior.
-export function showStudyHours(milliseconds){
- const hours=Number((milliseconds/3600000).toFixed(2));
- const tile=document.querySelector('.sat-tr');
- tile.querySelector('.sat-value').textContent=hours+'時間';
- tile.setAttribute('aria-label','がんばり '+hours+'時間、きろくを みる');
+// 勉強した じかんを「25ふん」「1じかん20ふん」の かたちに する
+export function studyTimeText(milliseconds){
+ const minutes=Math.floor(Math.max(0,milliseconds||0)/60000);
+ if(minutes<60)return minutes+'ふん';
+ const h=Math.floor(minutes/60),m=minutes%60;
+ return h+'じかん'+(m?m+'ふん':'');
 }
+const SUBJECT_INFO={'算数':['さんすう','#C9435A'],'国語':['こくご','#E85D6F'],'英語':['えいご','#D9785F'],'理科':['りか','#3F97B0'],'社会':['しゃかい','#C98E14'],'そのほか':['そのほか','#8C6BC0']};
+let todaySessions=[];
+// がんばりの まる: きょうの 合計を 出し、おすと くわしい シートを ひらく
+export function showStudyHours(milliseconds,sessions=[]){
+ todaySessions=sessions;
+ const tile=document.querySelector('.sat-tr'),value=tile.querySelector('.sat-value');
+ const text=studyTimeText(milliseconds);
+ const minutes=Math.floor(Math.max(0,milliseconds||0)/60000);
+ if(minutes>=60){
+  const h=Math.floor(minutes/60),m=minutes%60;
+  value.innerHTML='<span class="sat-hm">'+h+'じかん'+(m?'<br>'+m+'ふん':'')+'</span>';
+ }else value.textContent=text;
+ tile.setAttribute('aria-label','がんばり '+text+'、くわしく みる');
+ const sheet=document.getElementById('effortSheet');
+ if(sheet?.open)renderEffort(milliseconds);
+ tile.dataset.total=String(milliseconds||0);
+}
+function renderEffort(total){
+ document.getElementById('effortTotal').textContent=studyTimeText(total);
+ const count=todaySessions.length;
+ document.getElementById('effortCount').textContent=count?count+'かい べんきょう したよ':'まだ べんきょう していないよ';
+ const bySubject=new Map();
+ for(const s of todaySessions){const k=s.subject||'そのほか';const e=bySubject.get(k)||{ms:0,n:0};e.ms+=Number(s.ms)||0;e.n++;bySubject.set(k,e)}
+ const max=Math.max(1,...[...bySubject.values()].map(e=>e.ms));
+ const list=document.getElementById('effortList');
+ list.replaceChildren(...[...bySubject].sort((a,b)=>b[1].ms-a[1].ms).map(([k,e])=>{
+  const [name,color]=SUBJECT_INFO[k]||[k,'#8C6BC0'];
+  const li=document.createElement('li');
+  li.style.setProperty('--c',color);
+  li.innerHTML='<span class="effort-name"></span><span class="effort-bar"><i style="width:'+Math.max(6,e.ms/max*100)+'%"></i></span><span class="effort-min"></span>';
+  li.querySelector('.effort-name').textContent=name;
+  li.querySelector('.effort-min').textContent=studyTimeText(e.ms)+'・'+e.n+'かい';
+  return li;
+ }));
+ list.hidden=!bySubject.size;
+}
+document.addEventListener('click',e=>{
+ const tile=e.target.closest('#effortBtn');if(!tile)return;
+ renderEffort(Number(tile.dataset.total)||0);
+ document.getElementById('effortSheet').showModal();
+});
 
 export function mountChildUI(prefs,savePref){
 let greeting="きょうも いっしょに がんばろう!";

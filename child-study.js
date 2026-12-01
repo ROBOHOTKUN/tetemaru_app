@@ -175,7 +175,7 @@ function paint(){
  if(ready){$('nameBadgeText').textContent=profile.nick;$('nameBadgeInitial').textContent=[...profile.nick][0]||'?'}
  const today=dateAt();
  const totalMs=profile.history.reduce((sum,s)=>sum+(s.date===today && Number.isFinite(s.ms)?s.ms:0),0);
- showStudyHours(totalMs);
+ showStudyHours(totalMs,profile.history.filter(s=>s.date===today));
  if(locked){
   $('subject').value=run.subject;
   if(goalMinutes.has(run.goal))$('goal').value=run.goal;

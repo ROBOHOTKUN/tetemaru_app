@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#FFF0EA">
 <title>ててまる こども画面</title>
 <link rel="stylesheet" href="styles.css">
+<!-- 一画面レイアウト: スクロールせずに 1画面に おさめる。元に戻すときは 下の2行(fit-screen.css / fit-screen.js)を 消す -->
+<link rel="stylesheet" href="fit-screen.css">
+<script type="module" src="./fit-screen.js"></script>
 <script src="selection-motion.js"></script>
 
 <script src="voice.js"></script>
@@ -39,6 +42,8 @@
 
     <!-- ててまる(3D)を中心に、まわりへUIを広げる -->
     <section class="stage is-collapsed" id="stage" aria-label="ててまる">
+      <!-- stage-fit: 一画面レイアウト(fit-screen.css)で まとめて ちぢめるための つつみ。CSSが なければ 何も しない -->
+      <div class="stage-fit">
       <div class="orbit" aria-hidden="true"></div>
 
       <plush-pal data-motion="intro" class="tetemaru-btn" id="mainPal"></plush-pal>
@@ -66,11 +71,11 @@
       </button>
 
       <!-- 右上: きょうのがんばり -->
-      <a class="satellite sat-tr" href="study-log.html?role=child" aria-label="がんばり 0時間、きろくを みる">
+      <button type="button" id="effortBtn" class="satellite sat-tr" aria-haspopup="dialog" aria-controls="effortSheet" aria-label="がんばり 0ふん、くわしく みる">
         <span class="sat-ring" aria-hidden="true"><span></span></span>
-        <span class="sat-value">0時間</span>
+        <span class="sat-value">0ふん</span>
         <span class="sat-label">がんばり</span>
-      </a>
+      </button>
 
       <!-- 左下: あたたかさ -->
       <button class="satellite sat-bl" id="heatSat" aria-haspopup="dialog" aria-label="ててまるの あたたかさを かえる">
@@ -85,6 +90,7 @@
         <span class="sat-value">ぎゅっ</span>
         <span class="sat-label">する</span>
       </button>
+      </div>
     </section>
 
     <span class="swipe-hint">ててまるを なぞると まわるよ</span>
@@ -243,6 +249,17 @@
     <h2 id="affinityTitle">ててまるとの なかよし度</h2>
     <p><strong id="affinityStatus"></strong></p>
     <p id="affinityHint">いっしょに 勉強した日は、なかよし度が あがるよ。おやすみが つづくと、少しずつ さがるよ。</p>
+    <button type="submit" class="flow-primary">とじる</button>
+  </form>
+</dialog>
+
+<!-- がんばり(きょう 勉強した じかん)の くわしい ようす -->
+<dialog class="flow-sheet effort-sheet" id="effortSheet" aria-labelledby="effortTitle">
+  <form method="dialog" class="flow-content">
+    <h2 id="effortTitle">きょうの がんばり</h2>
+    <div class="effort-total"><b id="effortTotal">0ふん</b><span id="effortCount">まだ べんきょう していないよ</span></div>
+    <ul class="effort-list" id="effortList"></ul>
+    <a class="flow-secondary effort-log" href="study-log.html?role=child">きろくを みる</a>
     <button type="submit" class="flow-primary">とじる</button>
   </form>
 </dialog>

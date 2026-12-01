@@ -1098,3 +1098,21 @@ img, svg, canvas { -webkit-user-drag: none; }
 
 /* こえは オフに 固定: 見た目は そのまま、押しても かわらない */
 .voice-fixed { cursor: default; }
+
+/* 教科のアイコン: すこし大きく、そのほか にも色を */
+.goal-chip[data-subject="そのほか"] { --c: #8C6BC0; }
+.goal-pick-subject .goal-chip-icon { width: 40px; height: 40px; padding: 5px; }
+
+/* ---- がんばり: 「1じかん20ふん」は 2ぎょうで 小さめに ---- */
+.sat-hm { display: block; font-size: 11.5px; line-height: 1.15; }
+/* がんばりの くわしい シート */
+.effort-total { display: grid; justify-items: center; gap: 2px; padding: 6px 0 4px; }
+.effort-total b { font-size: 38px; font-weight: 900; color: var(--coral-deep); line-height: 1.1; }
+.effort-total span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.effort-list { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; gap: 10px; }
+.effort-list li { display: grid; grid-template-columns: 4.6em 1fr auto; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; }
+.effort-name { color: var(--c); }
+.effort-bar { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, white); overflow: hidden; }
+.effort-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+.effort-min { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.effort-log { text-align: center; text-decoration: none; }
