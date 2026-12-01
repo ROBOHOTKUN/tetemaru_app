@@ -323,7 +323,7 @@ async function init(){
  }
  prefs={...profile.childPrefs,sleep:profile.preferences?.sleep===false?'off':'on'};
  if(demo){
-  $('childLogLink').href='study-log.html?role=child&mode=demo';
+  document.querySelector('.sat-tr').href=$('childLogLink').href='study-log.html?role=child&mode=demo';
   document.querySelector('.tabbar a[aria-current="page"]').href='child.html?mode=demo';
  }
  ui=mountChildUI(prefs,(key,value)=>{load(v=>{(v.childPrefs??={})[key]=value}).catch(()=>{})});

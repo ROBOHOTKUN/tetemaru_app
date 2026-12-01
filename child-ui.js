@@ -3,7 +3,7 @@ export function showStudyHours(milliseconds){
  const hours=Number((milliseconds/3600000).toFixed(2));
  const tile=document.querySelector('.sat-tr');
  tile.querySelector('.sat-value').textContent=hours+'時間';
- tile.setAttribute('aria-label','きょうの がくしゅう '+hours+'時間');
+ tile.setAttribute('aria-label','がんばり '+hours+'時間、きろくを みる');
 }
 
 export function mountChildUI(prefs,savePref){
@@ -159,6 +159,13 @@ const water = document.getElementById("affinityWaveGroup");
 const affinityPctEl = document.getElementById("affinityPct");
 const affinityToastEl = document.getElementById("affinityToast");
 let displayed = null;
+const affinitySheet = document.getElementById('affinitySheet');
+const affinityStatus = document.getElementById('affinityStatus');
+meter.addEventListener('click', () => {
+  const score = displayed ?? Number.parseInt(affinityPctEl.textContent, 10);
+  affinityStatus.textContent = score + '%　' + affinityLevelName(score);
+  affinitySheet.showModal();
+});
 
 function renderAffinity(pct, animate = true) {
   const score = Math.max(0,Math.min(100,Math.round(pct)));
@@ -169,8 +176,8 @@ function renderAffinity(pct, animate = true) {
   water.classList.toggle('settle',animate && displayed!==null);
   water.style.transform = `translateY(${waterY}px)`;
   affinityPctEl.textContent = score + "%";
-  meter.setAttribute('aria-valuenow',String(score));
-  meter.setAttribute('aria-valuetext',score+'パーセント、'+affinityLevelName(score));
+  meter.setAttribute('aria-label','なかよし度 '+score+'%、くわしく みる');
+  if (affinitySheet.open) affinityStatus.textContent = score + '%　' + affinityLevelName(score);
   displayed=score;
 }
 
