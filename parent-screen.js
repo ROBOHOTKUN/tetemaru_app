@@ -133,7 +133,8 @@ function bySubject(sessions){
 }
 const color = subject => Object.hasOwn(SUBJECT_COLORS,subject)?SUBJECT_COLORS[subject]:'var(--rest)';
 function setLevel(){
-  for(const button of $('levelPicker').querySelectorAll('button')){
+  // かんじレベルのボタンは画面から外したので、ないときは何もしない
+  for(const button of $('levelPicker')?.querySelectorAll('button')||[]){
     const active=Number(button.dataset.level)===level;
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
@@ -187,7 +188,7 @@ function showDashboard(selectedDate){
   const subjects=[...new Set(days.flatMap(d=>d.sessions.map(s=>s.subject)))];
   $('legend').innerHTML=subjects.map(name=>`<span class="legend-item"><span class="dot" style="background:${color(name)}"></span>${ruby(name)}</span>`).join('');
   level=Number(prefs().kanjiLevel)||3;
-  $('levelPicker').onclick=async e=>{
+  if($('levelPicker'))$('levelPicker').onclick=async e=>{
     const button=e.target.closest('[data-level]');
     if(!button)return;
     try{ if(await savePreference('kanjiLevel',Number(button.dataset.level))){level=Number(button.dataset.level);setLevel();} }
