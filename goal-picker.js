@@ -12,7 +12,7 @@ const ICONS = {
 };
 const icon = value => `<svg class="goal-chip-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[value] || ICONS['そのほか']}</svg>`;
 
-function chipGroup(select, {label, className, withIcon}) {
+function chipGroup(select, {label, className, withIcon}, sync) {
   const group = document.createElement('div');
   group.className = 'goal-pick ' + className;
   group.setAttribute('role', 'radiogroup');
@@ -30,10 +30,10 @@ function chipGroup(select, {label, className, withIcon}) {
     chip.addEventListener('click', () => {
       if (select.disabled || select.value === option.value) return;
       select.value = option.value;
-      select.dispatchEvent(new Event('change', {bubbles: true}));
-      chip.classList.remove('is-picked');
-      void chip.offsetWidth;                 // 選んだチップを毎回ぽよんとさせる
-      chip.classList.add('is-picked');
+      selectionMotion.change([document.getElementById('goalSummary'), group.parentElement.querySelector('.goal-pick-minutes')], () => {
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+        sync();
+      });
     });
     list.append(chip);
   }
@@ -71,6 +71,9 @@ function minuteSlider(select) {
     slider.style.setProperty('--fill', (i / last * 100) + '%');
   }
   slider.addEventListener('input', () => {
+    selectionMotion.settle(slider);
+    const summary = document.getElementById('goalSummary');
+    if (summary) selectionMotion.settle(summary);
     select.selectedIndex = Number(slider.value);
     show(select.selectedIndex);
     document.getElementById('goalSummary')?.dispatchEvent(new Event('goal-preview'));
@@ -109,7 +112,7 @@ function minuteSlider(select) {
 }
 
 export function mountGoalPicker(subjectSelect, goalSelect, container) {
-  const groups = [chipGroup(subjectSelect, {label: 'なにを', className: 'goal-pick-subject', withIcon: true})];
+  const groups = [chipGroup(subjectSelect, {label: 'なにを', className: 'goal-pick-subject', withIcon: true}, sync)];
   const minutes = minuteSlider(goalSelect);
   container.replaceChildren(groups[0].group, minutes.group);
   const summary = document.getElementById('goalSummary');
@@ -124,6 +127,7 @@ export function mountGoalPicker(subjectSelect, goalSelect, container) {
         chip.disabled = select.disabled;
       }
     }
+    selectionMotion.indicator(groups[0].list);
     if (summary) {
       summary.textContent = `${subjectSelect.selectedOptions[0]?.text || ''} を ${goalSelect.selectedOptions[0]?.text || ''}`;
     }

@@ -200,7 +200,7 @@ function setKanjiLevel(level) {
 }
 
 function applyKanjiLevel(level) {
-  document.querySelectorAll("ruby.furi").forEach((r) => {
+  document.querySelectorAll("ruby.furi:not(.selection-copy *)").forEach((r) => {
     // ふりがなが不要な語は ruby をふつうの文字として扱う(rt を消すだけだと字間にすきまが残る)
     r.classList.toggle("plain", level >= Number(r.dataset.grade));
   });

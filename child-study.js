@@ -1,7 +1,7 @@
 import {family,dateAt,newId,verifyParentPin} from './store.js';
 import {clearParentAccess,demoTimerKey} from './zip-records.js';
 import {topics,demoLogKey,demoStateKey,readDemo,completedDemoSessions} from './demo-topics.js';
-import {mountChildUI} from './child-ui.js';
+import {mountChildUI,showStudyHours} from './child-ui.js';
 import {decorateSheet} from './vendor/interaction.js';
 import {waveAffinity} from './affinity.js';
 import {autoUnlock} from './autofill.js';
@@ -86,8 +86,12 @@ function transact(fn){
 }
 function openSheet(name,title,html){
  const opening=!dialog.open;
- body.dataset.sheet=name;
- body.innerHTML='<h2 id="sheetTitle" tabindex="-1">'+text(title)+'</h2>'+html+'<p id="sheetError" role="alert"></p>';
+ const update = () => {
+   body.dataset.sheet=name;
+   body.innerHTML='<h2 id="sheetTitle" tabindex="-1">'+text(title)+'</h2>'+html+'<p id="sheetError" role="alert"></p>';
+ };
+ if (!opening && (name === "quiz" || name === "topics")) selectionMotion.change([body], update);
+ else { selectionMotion.settle(body); update(); }
  if(opening)dialog.showModal();
  const focus=body.querySelector('input')||body.querySelector('[data-reply]')||$('sheetTitle');
  focus.focus({preventScroll:true});dialog.scrollTop=0;
@@ -166,14 +170,12 @@ function paint(){
  for(const selector of ['main','.tabbar','.child-topbar'])document.querySelector(selector).inert=locked;
  const ready=profile.paired&&profile.name&&profile.nick;
  $('subject').disabled=$('goal').disabled=!ready||locked;
- $('startBtn').disabled=false;$('quizBtn').disabled=!ready||locked;
- $('startLabel').textContent='勉強モード（タイマー）';
+ $('startBtn').disabled=false;
  $('nameBadge').hidden=demo||!ready;
  if(ready){$('nameBadgeText').textContent=profile.nick;$('nameBadgeInitial').textContent=[...profile.nick][0]||'?'}
- const count=profile.history.filter(s=>s.date===dateAt()).length;
- const tile=document.querySelector('.sat-tr');
- tile.querySelector('.sat-value').textContent=count+'かい';
- tile.setAttribute('aria-label','きょうの がくしゅう '+count+'かい');
+ const today=dateAt();
+ const totalMs=profile.history.reduce((sum,s)=>sum+(s.date===today && Number.isFinite(s.ms)?s.ms:0),0);
+ showStudyHours(totalMs);
  if(locked){
   $('subject').value=run.subject;
   if(goalMinutes.has(run.goal))$('goal').value=run.goal;
@@ -408,6 +410,10 @@ async function init(){
   await load(v=>{if(v.active?.status==='active'&&!Number.isFinite(v.active.since))v.active.since=Date.now()});
  }
  prefs={...profile.childPrefs,sleep:profile.preferences?.sleep===false?'off':'on'};
+ if(demo){
+  document.querySelector('.sat-tr').href=$('childLogLink').href='study-log.html?role=child&mode=demo';
+  document.querySelector('.tabbar a[aria-current="page"]').href='child.html?mode=demo';
+ }
  ui=mountChildUI(prefs,(key,value)=>{load(v=>{(v.childPrefs??={})[key]=value}).catch(()=>{})});
  subjects.forEach(([v,l])=>$('subject').add(new Option(l,v)));
  goals.forEach(([v,l])=>$('goal').add(new Option(l,v)));
@@ -433,7 +439,7 @@ async function init(){
   });
  }
  $('subject').onchange=()=>saveChoice(false);$('goal').onchange=()=>saveChoice(true);
- $('startBtn').onclick=transact(start);$('quizBtn').onclick=transact(pickTopic);
+ $('startBtn').onclick=transact(start);
  setupName();
  $('praiseClose').onclick=closePraise;$('pauseBtn').onclick=transact(pauseTimer);$('unlockBtn').onclick=transact(unlock);
  body.onclick=e=>{

@@ -1,4 +1,11 @@
 // The interactive controls and heart gauge use the ZIP child screen's behavior.
+export function showStudyHours(milliseconds){
+ const hours=Number((milliseconds/3600000).toFixed(2));
+ const tile=document.querySelector('.sat-tr');
+ tile.querySelector('.sat-value').textContent=hours+'時間';
+ tile.setAttribute('aria-label','がんばり '+hours+'時間、きろくを みる');
+}
+
 export function mountChildUI(prefs,savePref){
 let greeting="きょうも いっしょに がんばろう!";
 function setPref(key,value){prefs[key]=value;savePref(key,value)}
@@ -48,12 +55,32 @@ const HEAT_ZONES = [
   [40, "しっかり", "さむい ひに ぴったりの あたたかさ。"],
 ];
 const savedHeat = Number(prefs.heat);
-let heatOn = prefs.heatOn !== false && prefs.heatOn !== "off";
-heat.value = savedHeat >= HEAT_MIN && savedHeat <= HEAT_MAX ? String(savedHeat) : String(HEAT_DEFAULT);
+let heatOn = prefs.heatOn !== false && prefs.heatOn !== "off" && prefs.heatOn !== "false";
+let manualHeat = savedHeat >= HEAT_MIN && savedHeat <= HEAT_MAX ? savedHeat : HEAT_DEFAULT;
+let heatMode = prefs.heatMode === "auto" ? "auto" : "manual";
+const modeButtons = heatSheet.querySelectorAll("[data-heat-mode]");
+const manualControls = heatSheet.querySelectorAll(".temp-row, .heat-ticks, .heat-zone, .heat-safety, .heat-note");
+let roomTemperature = null;
+// The device bridge can publish fresh Celsius readings, or null on disconnect.
+window.addEventListener("tetemaru-room-temperature", ({detail}) => {
+  roomTemperature = Number.isFinite(detail) && detail >= -30 && detail <= 60 ? detail : null;
+  if (heatMode === "auto") renderHeat();
+});
 function renderHeat() {
+  const automatic = heatMode === "auto";
+  const hasReading = automatic && roomTemperature !== null;
+  heat.value = hasReading
+    ? Math.max(HEAT_MIN, Math.min(HEAT_MAX, HEAT_DEFAULT + Math.round((22 - roomTemperature) / 3)))
+    : manualHeat;
+  for (const control of manualControls) control.hidden = automatic;
+  heat.disabled = automatic;
+  for (const button of modeButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.heatMode === heatMode));
+  }
+  selectionMotion.indicator(heatSheet.querySelector(".heat-modes"));
   const [, zone, note] = HEAT_ZONES.find(([max]) => Number(heat.value) <= max);
-  heatLabel.textContent = heatOn ? heat.value + "ど" : "オフ";
-  heatSatValue.textContent = heatOn ? heat.value + "ど" : "オフ";
+  heatLabel.textContent = !heatOn ? "オフ" : automatic && !hasReading ? "自動" : heat.value + "ど";
+  heatSatValue.textContent = heatLabel.textContent;
   heatZone.textContent = heatOn ? zone : "おやすみ";
   heatNote.textContent = heatOn ? note : "いまは あたためて いないよ。";
   heat.setAttribute("aria-valuetext", heat.value + "ど " + zone);
@@ -61,26 +88,42 @@ function renderHeat() {
   heatOff.textContent = heatOn ? "あたためを とめる" : "あたためる";
   heatSheet.classList.toggle("is-off", !heatOn);
 }
+for (const button of modeButtons) {
+  button.addEventListener("click", () => {
+    if (heatMode === button.dataset.heatMode) return;
+    selectionMotion.change([heatSheet.querySelector(".heat-settings")], () => {
+      heatMode = button.dataset.heatMode;
+      setPref("heatMode", heatMode);
+      renderHeat();
+    });
+  });
+}
 heat.addEventListener("input", () => {
+  selectionMotion.settle(heat);
+  manualHeat = Number(heat.value);
   if (!heatOn) { heatOn = true; setPref("heatOn", true); }
   setPref("heat", heat.value);
   renderHeat();
 });
 heatOff.addEventListener("click", () => {
-  heatOn = !heatOn;
-  setPref("heatOn", heatOn);
-  renderHeat();
+  selectionMotion.change([heatSheet.querySelector(".heat-settings")], () => {
+    heatOn = !heatOn;
+    setPref("heatOn", heatOn);
+    renderHeat();
+  });
 });
 renderHeat();
 function openHeatSheet() {
   heatSheet.hidden = false;
   requestAnimationFrame(() => heatSheet.classList.add("open"));
-  heat.focus();
+  renderHeat();
+  heatSheet.querySelector('[data-heat-mode][aria-pressed="true"]').focus();
 }
 function closeHeatSheet() {
   heatSheet.classList.remove("open");
   setTimeout(() => { heatSheet.hidden = true; }, 220);
   heatSat.focus();
+  if (heatOn && heatMode === "auto" && roomTemperature === null) return;
   const t = Number(heat.value);
   setSpeech(!heatOn ? "あたためは おやすみ するね。" : t >= 38 ? "ぽかぽか あったかいよ!" : t <= 35 ? "ほんのり あったかいよ。" : "ひとはだ くらいの あったかさ!");
 }
@@ -113,6 +156,13 @@ const water = document.getElementById("affinityWaveGroup");
 const affinityPctEl = document.getElementById("affinityPct");
 const affinityToastEl = document.getElementById("affinityToast");
 let displayed = null;
+const affinitySheet = document.getElementById('affinitySheet');
+const affinityStatus = document.getElementById('affinityStatus');
+meter.addEventListener('click', () => {
+  const score = displayed ?? Number.parseInt(affinityPctEl.textContent, 10);
+  affinityStatus.textContent = score + '%　' + affinityLevelName(score);
+  affinitySheet.showModal();
+});
 
 function renderAffinity(pct, animate = true) {
   const score = Math.max(0,Math.min(100,Math.round(pct)));
@@ -123,8 +173,8 @@ function renderAffinity(pct, animate = true) {
   water.classList.toggle('settle',animate && displayed!==null);
   water.style.transform = `translateY(${waterY}px)`;
   affinityPctEl.textContent = score + "%";
-  meter.setAttribute('aria-valuenow',String(score));
-  meter.setAttribute('aria-valuetext',score+'パーセント、'+affinityLevelName(score));
+  meter.setAttribute('aria-label','なかよし度 '+score+'%、くわしく みる');
+  if (affinitySheet.open) affinityStatus.textContent = score + '%　' + affinityLevelName(score);
   displayed=score;
 }
 
