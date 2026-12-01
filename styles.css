@@ -752,14 +752,13 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--cor
   content: ""; position: absolute; left: 0; top: 0; pointer-events: none;
   width: var(--pick-w); height: var(--pick-h); box-sizing: border-box;
   transform: translate(var(--pick-x),var(--pick-y)); border-radius: 999px;
-  transition: transform 200ms cubic-bezier(.2,.7,.25,1), background-color 200ms, border-color 200ms;
+  transition: transform 200ms cubic-bezier(.2,.7,.25,1), background-color 200ms, border-color 200ms, box-shadow 180ms ease-out;
 }
 .heat-modes.pick-ready::before { background: var(--white); }
 .level-picker.pick-ready::before { background: var(--coral-deep); }
 .level-picker.pick-ready::before {
-  width: var(--pick-max); border-radius: 0;
-  clip-path: inset(0 calc(100% - var(--pick-w)) 0 0 round 999px);
-  transition: transform 200ms cubic-bezier(.2,.7,.25,1), clip-path 200ms cubic-bezier(.2,.7,.25,1);
+  width: var(--pick-max); transform-origin: left center;
+  transform: translate(var(--pick-x),var(--pick-y)) scaleX(var(--pick-scale));
 }
 :is(.heat-modes,.level-picker).pick-ready button { position: relative; }
 .heat-modes.pick-ready button[aria-pressed="true"], .level-picker.pick-ready .level-btn.active { background: transparent; }
@@ -771,6 +770,17 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--cor
   box-shadow: 0 4px 12px color-mix(in srgb, var(--pick-color) 25%, transparent);
 }
 .goal-chips.pick-ready .goal-chip > * { position: relative; z-index: 2; }
+:is(.heat-modes,.level-picker,.goal-chips).pick-ready::before {
+  background-image: linear-gradient(155deg, color-mix(in srgb, var(--white) 20%, transparent), transparent 44%, color-mix(in srgb, var(--pink-soft) 13%, transparent));
+  box-shadow: inset 0 1px 1px var(--white), inset 0 -1px 1px color-mix(in srgb, var(--coral-deep) 20%, transparent),
+    0 2px 5px color-mix(in srgb, var(--pick-color,var(--coral-deep)) 16%, transparent);
+}
+:is(.heat-modes,.level-picker,.goal-chips).pick-ready:is(.rim-lit,:has(button:enabled:active))::before {
+  box-shadow: inset 0 0 0 1px var(--white), inset 0 -2px 4px var(--pink-soft),
+    0 0 0 1px color-mix(in srgb, var(--pink-soft) 65%, transparent), 0 1px 7px var(--peach);
+  transition-duration: 200ms, 200ms, 200ms, 0s;
+}
+.bar-labels.rim-lit::before { border-color: var(--pink-soft); }
 .goal-chips.pick-ready .goal-chip:focus-visible { position: relative; }
 .goal-chips.pick-ready .goal-chip:focus-visible::after {
   content: ""; position: absolute; inset: -4px; border: 2px solid var(--coral-deep);
@@ -780,8 +790,12 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--cor
   background: var(--goal-tile); border-color: transparent; box-shadow: none;
 }
 .switch .knob { transition: transform 200ms cubic-bezier(.2,.7,.25,1); }
+.switch:has(input:active) .knob {
+  box-shadow: inset 0 0 0 1px var(--white), inset 0 -2px 3px var(--pink-soft), 0 0 4px var(--peach);
+}
 .switch input:checked ~ .knob { left: 3px; transform: translateX(20px); }
 @media (prefers-reduced-motion: reduce) {
+  :is(.heat-modes,.level-picker,.goal-chips).pick-ready:is(.rim-lit,:has(button:enabled:active))::before { transition: none; }
   .pick-ready::before, .level-picker.pick-ready::before, .level-picker .level-btn, .switch :is(.track,.knob), .bars .bar-btn,
   .goal-pick-subject .goal-chip, .heat-modes button, .heat-off, .accordion-panel, .chevron { transition: none; }
 }

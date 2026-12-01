@@ -5,17 +5,31 @@ const selectionMotion = (() => {
   const ease = 'cubic-bezier(.2,.7,.25,1)';
   const runs = new Map();
   const disclosures = new Map();
+  const lastChoice = new WeakMap();
+  const rimTimers = new WeakMap();
   const picked = '.level-btn.active, [data-heat-mode][aria-pressed="true"], .goal-chip[aria-checked="true"], .bar-labels > .selected';
+
+  function lightRim(group) {
+    if (reduced.matches) return;
+    clearTimeout(rimTimers.get(group));
+    group.classList.add('rim-lit');
+    rimTimers.set(group, setTimeout(() => group.classList.remove('rim-lit'), 95));
+  }
 
   function position(group) {
     const item = group.querySelector(picked);
     if (!item || !item.offsetWidth) return;
+    const index = Array.prototype.indexOf.call(group.children, item);
+    if (lastChoice.has(group) && lastChoice.get(group) !== index) lightRim(group);
+    lastChoice.set(group, index);
     group.style.setProperty('--pick-x', item.offsetLeft + 'px');
     group.style.setProperty('--pick-y', item.offsetTop + 'px');
     group.style.setProperty('--pick-w', item.offsetWidth + 'px');
     group.style.setProperty('--pick-h', item.offsetHeight + 'px');
     if (group.classList.contains('level-picker')) {
-      group.style.setProperty('--pick-max', Math.max(...Array.from(group.children, b => b.offsetWidth)) + 'px');
+      const widest = Math.max(...Array.from(group.children, b => b.offsetWidth));
+      group.style.setProperty('--pick-max', widest + 'px');
+      group.style.setProperty('--pick-scale', item.offsetWidth / widest);
     }
     if (item.classList.contains('goal-chip')) group.style.setProperty('--pick-color', getComputedStyle(item).getPropertyValue('--c'));
     group.classList.add('pick-ready');
@@ -24,7 +38,13 @@ const selectionMotion = (() => {
   const observed = new WeakSet();
   function indicator(group) {
     if (!group) return;
-    if (!observed.has(group)) { resize.observe(group); observed.add(group); }
+    if (!observed.has(group)) {
+      resize.observe(group);
+      observed.add(group);
+      group.addEventListener('pointerdown', e => {
+        if (e.isPrimary && e.button === 0 && e.target.closest('button:enabled')) lightRim(group);
+      }, {passive:true});
+    }
     position(group);
   }
   function settle(node, keepExact = false) {
