@@ -52,22 +52,28 @@ let heatOn = prefs.heatOn !== false && prefs.heatOn !== "off" && prefs.heatOn !=
 let manualHeat = savedHeat >= HEAT_MIN && savedHeat <= HEAT_MAX ? savedHeat : HEAT_DEFAULT;
 let heatMode = prefs.heatMode === "auto" ? "auto" : "manual";
 const modeButtons = heatSheet.querySelectorAll("[data-heat-mode]");
+let roomTemperature = null;
+// The device bridge can publish fresh Celsius readings, or null on disconnect.
+window.addEventListener("tetemaru-room-temperature", ({detail}) => {
+  roomTemperature = Number.isFinite(detail) && detail >= -30 && detail <= 60 ? detail : null;
+  if (heatMode === "auto") renderHeat();
+});
 function renderHeat() {
   const automatic = heatMode === "auto";
-  const hour = new Date().getHours();
-  const night = hour >= 21 || hour < 7;
-  heat.value = automatic ? (night ? 35 : 37) : manualHeat;
+  const hasReading = automatic && roomTemperature !== null;
+  heat.value = hasReading
+    ? Math.max(HEAT_MIN, Math.min(HEAT_MAX, HEAT_DEFAULT + Math.round((22 - roomTemperature) / 3)))
+    : manualHeat;
+  for (const control of heatSheet.querySelectorAll(".temp-row, .heat-ticks, .heat-zone, .heat-safety, .heat-note")) control.hidden = automatic;
   heat.disabled = automatic;
   for (const button of modeButtons) {
     button.setAttribute("aria-pressed", String(button.dataset.heatMode === heatMode));
   }
   const [, zone, note] = HEAT_ZONES.find(([max]) => Number(heat.value) <= max);
-  heatLabel.textContent = heatOn ? heat.value + "ど" : "オフ";
-  heatSatValue.textContent = heatOn ? heat.value + "ど" : "オフ";
+  heatLabel.textContent = !heatOn ? "オフ" : automatic && !hasReading ? "自動" : heat.value + "ど";
+  heatSatValue.textContent = heatLabel.textContent;
   heatZone.textContent = heatOn ? zone : "おやすみ";
-  heatNote.textContent = !heatOn ? "いまは あたためて いないよ。" : automatic
-    ? "じどうは あさ7じから 37ど、よる9じから 35どだよ。"
-    : note;
+  heatNote.textContent = heatOn ? note : "いまは あたためて いないよ。";
   heat.setAttribute("aria-valuetext", heat.value + "ど " + zone);
   heatOff.setAttribute("aria-pressed", String(!heatOn));
   heatOff.textContent = heatOn ? "あたためを とめる" : "あたためる";
@@ -80,8 +86,6 @@ for (const button of modeButtons) {
     renderHeat();
   });
 }
-setInterval(() => { if (heatOn && heatMode === "auto") renderHeat(); }, 30000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) renderHeat(); });
 heat.addEventListener("input", () => {
   manualHeat = Number(heat.value);
   if (!heatOn) { heatOn = true; setPref("heatOn", true); }
@@ -104,6 +108,7 @@ function closeHeatSheet() {
   heatSheet.classList.remove("open");
   setTimeout(() => { heatSheet.hidden = true; }, 220);
   heatSat.focus();
+  if (heatOn && heatMode === "auto" && roomTemperature === null) return;
   const t = Number(heat.value);
   setSpeech(!heatOn ? "あたためは おやすみ するね。" : t >= 38 ? "ぽかぽか あったかいよ!" : t <= 35 ? "ほんのり あったかいよ。" : "ひとはだ くらいの あったかさ!");
 }

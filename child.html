@@ -110,10 +110,11 @@
       </span>
       <!-- ぬいぐるみ自体を温めるヒーター。ぎゅっとしたときに服の上から温かく感じる、やけどしない範囲(34〜40ど) -->
       <div class="heat-modes" role="group" aria-label="温度調整モード">
-        <button type="button" data-heat-mode="auto">じどう</button>
-        <button type="button" data-heat-mode="manual">しゅどう</button>
+        <button type="button" data-heat-mode="auto">自動</button>
+        <button type="button" data-heat-mode="manual">手動</button>
       </div>
-      <div class="heat-readout">
+      <div class="heat-readout" aria-live="polite">
+        <span>設定温度</span>
         <span class="temp-value" id="heatLabel">37ど</span>
         <span class="heat-zone" id="heatZone">ひとはだ</span>
       </div>
