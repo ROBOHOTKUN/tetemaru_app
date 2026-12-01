@@ -1,4 +1,11 @@
 // The interactive controls and heart gauge use the ZIP child screen's behavior.
+export function showStudyHours(milliseconds){
+ const hours=Number((milliseconds/3600000).toFixed(2));
+ const tile=document.querySelector('.sat-tr');
+ tile.querySelector('.sat-value').textContent=hours+'時間';
+ tile.setAttribute('aria-label','きょうの がくしゅう '+hours+'時間');
+}
+
 export function mountChildUI(prefs,savePref){
 let greeting="きょうも いっしょに がんばろう!";
 function setPref(key,value){prefs[key]=value;savePref(key,value)}

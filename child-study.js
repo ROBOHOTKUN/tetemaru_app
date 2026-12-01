@@ -1,7 +1,7 @@
 import {family,dateAt,newId,verifyParentPin} from './store.js';
 import {clearParentAccess,demoTimerKey} from './zip-records.js';
 import {topics,demoLogKey,demoStateKey,readDemo,completedDemoSessions} from './demo-topics.js';
-import {mountChildUI} from './child-ui.js';
+import {mountChildUI,showStudyHours} from './child-ui.js';
 import {decorateSheet} from './vendor/interaction.js';
 import {waveAffinity} from './affinity.js';
 import {autoUnlock} from './autofill.js';
@@ -131,10 +131,9 @@ function paint(){
  $('subject').disabled=$('goal').disabled=!ready||locked;
  $('startBtn').disabled=false;
  $('nicknameBtn').hidden=demo||!ready;
- const count=profile.history.filter(s=>s.date===dateAt()).length;
- const tile=document.querySelector('.sat-tr');
- tile.querySelector('.sat-value').textContent=count+'かい';
- tile.setAttribute('aria-label','きょうの がくしゅう '+count+'かい');
+ const today=dateAt();
+ const totalMs=profile.history.reduce((sum,s)=>sum+(s.date===today && Number.isFinite(s.ms)?s.ms:0),0);
+ showStudyHours(totalMs);
  if(locked){
   $('subject').value=run.subject;
   if(goalMinutes.has(run.goal))$('goal').value=run.goal;

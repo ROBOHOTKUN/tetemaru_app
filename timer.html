@@ -60,9 +60,9 @@
       </div>
 
       <!-- 右上: きょうのがんばり -->
-      <div class="satellite sat-tr" aria-label="きょうは 8もん といた">
+      <div class="satellite sat-tr" aria-label="きょうの がくしゅう 0時間">
         <span class="sat-ring" aria-hidden="true"><span></span></span>
-        <span class="sat-value">8もん</span>
+        <span class="sat-value">0時間</span>
         <span class="sat-label">がんばり</span>
       </div>
 
@@ -178,7 +178,7 @@
 </dialog>
 <script type="module">
 import {waveAffinity} from './affinity.js';
-import {mountChildUI} from './child-ui.js';
+import {mountChildUI,showStudyHours} from './child-ui.js';
 const tetemaru=document.getElementById("mainPal");
 const prefs={heat:readTrial("heat"),heatMode:readTrial("heatMode"),heatOn:readTrial("heatOn"),voice:readTrial("voice"),sleep:readTrial("sleep")};
 const {setSpeech,renderAffinity,celebrateStudy}=mountChildUI(prefs,writeTrial);
@@ -222,7 +222,11 @@ function startLock(resume=false) {
 }
 
 function endLock() {
-  const saved=finishRun(activeRun); if (saved && dayKey(new Date(activeRun.start))===dayKey(today)) effortCount++; updateEffort();
+  const saved=finishRun(activeRun);
+  if(saved && dayKey(new Date(activeRun.start))===dayKey(today)){
+    effortMs+=readRun('session.'+activeRun.start).end-activeRun.start;
+    showStudyHours(effortMs);
+  }
   clearInterval(tickTimer); tickTimer=null;
   overlay.classList.add("hidden"); if(!saved) return;
   tetemaru.playMotion?.("happy");
@@ -274,17 +278,11 @@ function scheduleMidnight(){
 updateAffinity();
 scheduleMidnight();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateAffinity();});
-let effortCount=WEEK_DETAIL.at(-1).sessions.length;
+let effortMs=WEEK_DETAIL.at(-1).sessions.reduce((sum,s)=>sum+sessionMinutes(s)*60000,0);
 tetemaru.addEventListener('pal-reveal',()=>{
  if(!readRun('active'))setSpeech('やあ！いっしょに がんばろう！');
 },{once:true});
 if(readRun('active'))startLock(true);
-function updateEffort(){
- const count=effortCount;
- const tile=document.querySelector('.sat-tr');
- tile.querySelector('.sat-value').textContent=count+'かい';
- tile.setAttribute('aria-label','きょうの がくしゅう '+count+'かい');
-}
-updateEffort();
+showStudyHours(effortMs);
 </script></body>
 </html>
