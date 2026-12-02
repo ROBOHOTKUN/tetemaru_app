@@ -29,7 +29,9 @@ if(route.startsWith('demo')){
   else if(route==='demo-reset') page='parent.html?mode=demo&panel=demo-reset';
   else page='child.html?mode=demo';
 }
-location.replace(page);
+const destination=new URL(page,location.href);
+if(new URLSearchParams(location.search).get('mode')==='demo')destination.searchParams.set('mode','demo');
+location.replace(destination);
 </script>
 <a href="trial.html">ててまるの入口を開く</a>
 </html>
