@@ -1,7 +1,8 @@
+import {mountParentActivity} from './parent-activity.js';
 import { family, initial, verifyParentPin, dateAt } from './store.js';
 import { getStudyGrade, subjectRuby } from './curriculum.js';
 import { autoUnlock } from './autofill.js';
-import { isDemo, getDays, parentAllowed, allowParent, clearParentAccess, resetDemo, demoTimerKey } from './zip-records.js';
+import { isDemo, getDays, journalToday, parentAllowed, allowParent, clearParentAccess, resetDemo, demoTimerKey } from './zip-records.js';
 import {topics, demoStateKey, readDemo} from './demo-topics.js';
 
 const $ = id => document.getElementById(id);
@@ -83,7 +84,10 @@ async function enter(){
     }
     const params=new URLSearchParams(location.search);
     if(params.get('return')==='log'||params.get('next')==='log'){
-      location.replace(logLink + (/^#\d{4}-\d{2}-\d{2}$/.test(location.hash)?location.hash:''));
+      const url=new URL(logLink,location.href);
+      if(params.has('period'))url.searchParams.set('period',params.get('period'));
+      url.hash=location.hash;
+      location.replace(url);
       return;
     }
   }
@@ -118,7 +122,6 @@ function savePreference(key,value){
 const duration = session => Math.max(0,Number(session.ms)||0)/60000;
 function total(sessions){ return sessions.reduce((sum,s)=>sum+duration(s),0); }
 function minuteText(minutes){return minutes>0 && minutes<1?'1分未満':Math.round(minutes)+'分';}
-const color = subject => Object.hasOwn(SUBJECT_COLORS,subject)?SUBJECT_COLORS[subject]:'var(--rest)';
 function setLevel(){
   // かんじレベルのボタンは画面から外したので、ないときは何もしない
   for(const button of $('levelPicker')?.querySelectorAll('button')||[]){
@@ -185,172 +188,14 @@ function showDashboard(){
   };
   $('settingsButton').onclick=settings;
   $('demoReset').onclick=()=>sheet('デモを最初に戻しますか？','<p>デモで選んだ教科と今回の学習記録を消して、選択画面に戻ります。</p>'+action('demo-reset','デモをリセットする'));
-  bindActivity();
-  renderActivity();
+  mountParentActivity($('parentActivity'),days,{today:journalToday(isDemo),detailLink:logLink,onChange:({day,periodURL})=>{
+    $('logTab').href=periodURL(logLink);
+    $('homeTab').href=periodURL('parent.html'+mode);
+    renderQuestions(day);
+    setLevel();
+  }});
 }
 
-let period='day', anchor=dateAt();
-const dateLabel=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
-const shortDate=new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric'});
-const monthLabel=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'long'});
-const timeLabel=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-const localDay = value => new Date(value+'T12:00:00');
-function offsetDate(date, delta) {
-  const result=new Date(date);
-  result.setDate(result.getDate()+delta);
-  return result;
-}
-function periodBounds(){
-  const date=localDay(anchor);
-  if(period==='week'){
-    const monday=offsetDate(date,-((date.getDay()+6)%7));
-    return [monday,offsetDate(monday,6)];
-  }
-  if(period==='month')return [new Date(date.getFullYear(),date.getMonth(),1,12),new Date(date.getFullYear(),date.getMonth()+1,0,12)];
-  return [date,date];
-}
-function changeActivity(change){
-  change();
-  selectionMotion.change([$('activityBody')],renderActivity);
-}
-function stepActivity(step){
-  const [first]=periodBounds();
-  const next=new Date(first);
-  if(period==='month')next.setMonth(next.getMonth()+step);
-  else next.setDate(next.getDate()+step*(period==='week'?7:1));
-  anchor=dateAt(next)>dateAt()?dateAt():dateAt(next);
-}
-function bindActivity(){
-  $('activityPicker').onclick=e=>{
-    const choice=e.target.closest('[data-period]')?.dataset.period;
-    if(choice && choice!==period)changeActivity(()=>{period=choice;});
-  };
-  $('activityPrev').onclick=()=>changeActivity(()=>stepActivity(-1));
-  $('activityNext').onclick=()=>changeActivity(()=>stepActivity(1));
-  $('activityChart').onclick=e=>{
-    const key=e.target.closest('button[data-date]')?.dataset.date;
-    if(key){
-      changeActivity(()=>{anchor=key;period='day';});
-      $('activityPicker').querySelector('[data-period="day"]').focus({preventScroll:true});
-    }
-  };
-}
-
-// Some early records only stored clock strings. Keep missing times explicitly unknown.
-function readTime(stamp,clock,date){
-  if(Number.isFinite(stamp) && Number.isFinite(new Date(stamp).getTime()))return stamp;
-  if(!/^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(clock))return null;
-  const [h,m]=clock.split(':').map(Number);
-  const result=localDay(date);
-  result.setHours(h,m,0,0);
-  return result.getTime();
-}
-function timeRange(row,date){
-  const start=readTime(row.startedAt,row.start,date);
-  let end=readTime(row.endedAt,row.end,date);
-  if(start!==null && end!==null && end<start){
-    if(Number.isFinite(row.endedAt))return {start,end:null};
-    end=offsetDate(new Date(end),1).getTime();
-  }
-  return {start,end};
-}
-const timeWithSeconds=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
-function clockText(stamp,date,precise=false){
-  if(stamp===null)return '不明';
-  const d=new Date(stamp);
-  return (dateAt(d)===date?'':shortDate.format(d)+' ')+(precise?timeWithSeconds:timeLabel).format(d);
-}
-function rangeText({start,end},date,precise=false){
-  return start===null && end===null?'時刻の記録なし':clockText(start,date,precise)+'〜'+clockText(end,date,precise);
-}
-function orderedRows(day){
-  return day.sessions.map(session=>({session,...timeRange(session,day.date)}))
-    .sort((a,b)=>(a.start??Infinity)-(b.start??Infinity));
-}
-function activeSpans(row,day){
-  const spans=[];
-  let cursor=row.start;
-  const pauses=(row.session.breaks||[]).map(b=>timeRange(b,day))
-    .filter(b=>b.start!==null && b.end!==null && b.end>b.start).sort((a,b)=>a.start-b.start);
-  for(const pause of pauses){
-    if(pause.start>=row.end)break;
-    if(pause.end<=cursor)continue;
-    if(pause.start>cursor)spans.push([cursor,pause.start]);
-    cursor=Math.min(row.end,Math.max(cursor,pause.end));
-  }
-  if(cursor<row.end)spans.push([cursor,row.end]);
-  return spans;
-}
-function timeline(day){
-  const rows=orderedRows(day).filter(r=>r.start!==null && r.end!==null && r.end>r.start);
-  if(!rows.length)return '';
-  const subjects=[...new Set(rows.map(r=>r.session.subject||'その他'))];
-  const first=Math.min(...rows.map(r=>r.start)),last=Math.max(...rows.map(r=>r.end));
-  const left=new Date(first),right=new Date(last);
-  left.setMinutes(0,0,0);right.setMinutes(0,0,0);
-  if(right.getTime()<last)right.setHours(right.getHours()+1);
-  const span=Math.max(3600000,right-left);
-  const ticks=Array.from({length:3},(_,i)=>'<span>'+clockText(left.getTime()+Math.round(span*i/2/60000)*60000,day.date)+'</span>').join('');
-  return '<div class="activity-clock" aria-hidden="true">'+subjects.map(subject=>{
-    const bands=rows.filter(r=>(r.session.subject||'その他')===subject).flatMap(r=>activeSpans(r,day.date))
-      .map(([a,b])=>`<i style="left:${(a-left)/span*100}%;width:${(b-a)/span*100}%;background:${color(subject)}"></i>`).join('');
-    return `<div class="clock-lane"><span>${escape(subject)}</span><div>${bands}</div></div>`;
-  }).join('')+`<div class="clock-ticks">${ticks}</div></div>`;
-}
-function dateChart(first,last,lookup){
-  const points=[];
-  for(let date=first;date<=last;date=offsetDate(date,1)){
-    const key=dateAt(date);
-    points.push({key,date,minutes:total(lookup.get(key)?.sessions||[])});
-  }
-  const max=Math.max(1,...points.map(p=>p.minutes));
-  const month=period==='month';
-  const labels=Array.from('月火水木金土日').map(x=>'<span>'+x+'</span>').join('');
-  return `<div class="activity-grid ${month?'as-month':'as-week'}">${month?labels:''}`+points.map(({key,date,minutes},i)=>{
-    const caption=month?date.getDate():date.getDate()+'日';
-    const start=month&&i===0?`grid-column-start:${(date.getDay()+6)%7+1};`:'';
-    return `<button type="button" data-date="${key}" ${key>dateAt()?'disabled':''} aria-label="${dateLabel.format(date)}、${minuteText(minutes)}の詳細" style="${start}--fraction:${minutes/max}"><span>${caption}</span><i></i>${month?'':'<small>'+'日月火水木金土'[date.getDay()]+'</small>'}</button>`;
-  }).join('')+'</div>';
-}
-function sessionList(day){
-  return '<ul class="activity-list">'+orderedRows(day).map(row=>{
-    const {session}=row;
-    const rests=(session.breaks||[]).map(b=>{
-      const range=timeRange(b,day.date);
-      if(range.start!==null||range.end!==null)return '休憩 '+rangeText(range,day.date);
-      return Number.isFinite(b.minutes)?'休憩 '+minuteText(b.minutes):'';
-    }).filter(Boolean);
-    return `<li><div><strong>${rangeText(row,day.date,session.fast===true)}</strong><span>${subjectRuby(session.subject||'その他').outerHTML}</span></div><b>${minuteText(duration(session))}</b>${session.fast===true?'<small>早送りタイマーの記録</small>':''}${rests.length?'<small>'+rests.join('、')+'</small>':''}</li>`;
-  }).join('')+'</ul>';
-}
-function renderActivity(){
-  const [first,last]=periodBounds(),lookup=new Map(days.map(d=>[d.date,d]));
-  const start=dateAt(first),end=dateAt(last);
-  const records=days.filter(d=>d.date>=start && d.date<=end && d.sessions.length);
-  const day=lookup.get(anchor)||{date:anchor,sessions:[],breaks:[]};
-  for(const button of $('activityPicker').children){
-    const on=button.dataset.period===period;
-    button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));
-  }
-  selectionMotion.indicator($('activityPicker'));
-  const unit={day:'日',week:'週',month:'月'}[period];
-  $('activityPrev').setAttribute('aria-label','前の'+unit);$('activityNext').setAttribute('aria-label','次の'+unit);
-  $('activityNext').disabled=end>=dateAt();
-  $('activityDate').textContent=period==='day'?dateLabel.format(first):period==='month'?monthLabel.format(first):
-    first.getFullYear()+'年 '+shortDate.format(first)+'〜'+(first.getFullYear()!==last.getFullYear()?last.getFullYear()+'年 ':'')+shortDate.format(last);
-  const minutes=records.reduce((sum,d)=>sum+total(d.sessions),0);
-  $('activityTotal').textContent=minutes>0 && minutes<1?'1分未満':minLabel(Math.round(minutes));
-  $('activityChart').innerHTML=period==='day'?timeline(day):dateChart(first,last,lookup);
-  const box=$('activitySessions');
-  if(!records.length)box.innerHTML='<p class="activity-empty">この期間の学習記録はありません。</p>';
-  else if(period==='day')box.innerHTML='<h3>学習した時間帯</h3>'+sessionList(day);
-  else box.innerHTML='<h3>日ごとの時間帯</h3>'+records.slice().reverse().map(d=>
-    `<details class="activity-group"><summary><span>${dateLabel.format(localDay(d.date))}</span><b>${minuteText(total(d.sessions))}</b></summary>${sessionList(d)}</details>`
-  ).join('');
-  box.insertAdjacentHTML('beforeend',`<a class="more-link pressable" href="${logLink}#${day.date}">詳しい学習記録を見る ${chevron}</a>`);
-  renderQuestions(day);
-  setLevel();
-}
 function renderQuestions(day){
   const list=$('questionList');
   list.previousElementSibling.innerHTML=ruby(day.date===dateAt()?'今日の質問・振り返り':day.date.slice(5).replace('-','/')+'の質問・振り返り');

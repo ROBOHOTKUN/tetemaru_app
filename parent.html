@@ -41,26 +41,7 @@
   <template id="parentDashboard">
   <main class="content dashboard-layout">
 
-    <section class="parent-history" aria-labelledby="activityTitle">
-      <h2 class="section-title" id="activityTitle">学習の記録</h2>
-      <div class="level-picker period-picker activity-picker" id="activityPicker" role="group" aria-label="表示期間">
-        <button type="button" class="level-btn active" data-period="day" aria-pressed="true">日</button>
-        <button type="button" class="level-btn" data-period="week" aria-pressed="false">週</button>
-        <button type="button" class="level-btn" data-period="month" aria-pressed="false">月</button>
-      </div>
-      <div class="card activity-card">
-        <div class="period-nav">
-          <button type="button" class="subject-close" id="activityPrev" aria-label="前の日">‹</button>
-          <strong id="activityDate"></strong>
-          <button type="button" class="subject-close" id="activityNext" aria-label="次の日">›</button>
-        </div>
-        <div id="activityBody">
-          <div class="activity-total"><span>記録上の学習時間</span><strong id="activityTotal"></strong></div>
-          <div id="activityChart"></div>
-          <div id="activitySessions"></div>
-        </div>
-      </div>
-    </section>
+    <section class="parent-history" id="parentActivity" aria-label="学習の記録"></section>
 
     <!-- 今日の学習 -->
     <section class="daily-panel">

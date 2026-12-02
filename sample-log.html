@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#FFF7F3">
 <title>ててまる 学習記録</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dashboard.css">
 <script src="selection-motion.js"></script>
 <script src="data.js"></script><script src="trial-data.js"></script>
 <link rel="stylesheet" href="glass-theme.css">
@@ -25,6 +26,7 @@
     </div>
   </header>
 
+  <section class="parent-history" id="sampleActivity" hidden aria-label="学習時間"></section>
   <div class="level-picker-row">
     <span class="level-picker-label">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
@@ -57,7 +59,9 @@
   </nav>
 </div>
 
-<script>
+<script type="module">
+import {mountParentActivity} from "./parent-activity.js";
+const parentView = new URLSearchParams(location.search).get("role") === "parent";
 const SUBJECT_ICON_PATHS = {
   "算数": '<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h4"/>',
   "国語": '<path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M4 19a2 2 0 0 0 2 2h14"/><path d="M8 7h8M8 11h8"/>',
@@ -73,7 +77,13 @@ function subjectIconSvg(subject) {
 document.getElementById("pageTitle").innerHTML = annotateFurigana("学習記録");
 
 // ---- かんじレベル picker ----
-if (new URLSearchParams(location.search).get("role") === "parent") document.getElementById("logHomeTab").href = "sample-parent.html";
+if (parentView) {
+  document.querySelector(".phone").classList.add("dashboard","record-page");
+  document.querySelector(".header-sub").textContent="この端末で試した学習";
+  document.querySelector(".level-picker-row").hidden=true;
+  document.querySelector(".back-btn").href="sample-parent.html";
+  document.getElementById("sampleActivity").hidden=false;
+}
 const levelPickerEl = document.getElementById("levelPicker");
 let currentLevel = getKanjiLevel();
 levelPickerEl.querySelectorAll(".level-btn").forEach((btn) => {
@@ -94,85 +104,105 @@ const logListEl = document.getElementById("logList");
 const openDate = location.hash ? location.hash.slice(1) : null;
 const latestDate = WEEK_DETAIL[WEEK_DETAIL.length - 1].date;
 
-WEEK_DETAIL.slice().reverse().forEach((d) => {
-  const total = dayTotalMinutes(d);
-  const subjectTotals = daySubjectTotals(d);
-
-  const card = document.createElement("div");
-  card.className = "card card-flush";
-  card.id = "day-" + d.date;
-
-  const head = document.createElement("button");
-  head.className = "log-head";
-  head.setAttribute("aria-expanded", "false");
-  head.innerHTML = `
-    <span class="log-head-text">
-      <span class="log-date">${d.date.slice(5).replace("-", "/")}(${d.weekday.replace("曜日","")})${d.date === latestDate ? '<span class="log-date-today">さいしん</span>' : ""}</span>
-      <span class="log-meta">${annotateFurigana("教材")} ${d.sessions.length}件・${annotateFurigana("休憩")} ${d.breaks.length}回</span>
-    </span>
-    <span class="log-head-right">
-      <span class="log-total">${minLabel(total)}</span>
-      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
-    </span>
-  `;
-
-  const bar = document.createElement("div");
-  bar.className = "log-bar";
-  Object.entries(subjectTotals).filter(([, m]) => m > 0).forEach(([name, m]) => {
-    const seg = document.createElement("div");
-    seg.style.background = SUBJECT_COLORS[name];
-    seg.style.width = (m / total) * 100 + "%";
-    bar.appendChild(seg);
-  });
-
-  const panel = document.createElement("div");
-  panel.className = "accordion-panel";
-  panel.hidden = true;
-
-  const sessionsHtml = d.sessions.map((s) => `
-    <div class="log-session">
-      <span class="log-icon">${subjectIconSvg(s.subject)}</span>
-      <span class="log-session-text">
-        <span class="log-session-title">${annotateFurigana(s.subject)}:${annotateFurigana(s.material)}</span>
-        <span class="log-session-sub">${s.pages ? s.pages+"ページ・" : ""}${s.start}〜${s.end}(${minLabel(sessionMinutes(s))})</span>
-      </span>
-    </div>
-  `).join("");
-
-  const breaksHtml = d.breaks.length ? `
-    <div class="log-breaks">
-      ${d.breaks.map((b) => `
-        <div class="log-break">
-          <span class="log-icon log-icon-rest">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v3M10 2v3M14 2v3"/></svg>
-          </span>
-          <span class="log-break-name">${annotateFurigana("休憩")}:${b.reason}</span>
-          <span class="log-break-time">${b.start}〜${b.end}(${b.minutes}分)</span>
-        </div>
-      `).join("")}
-    </div>
-  ` : "";
-
-  const emptyHtml = d.sessions.length === 0 ? `<div class="log-empty">この日の${annotateFurigana("学習記録")}はありません</div>` : "";
-
-  panel.innerHTML = `<div class="log-body">${sessionsHtml}${emptyHtml}${breaksHtml}</div>`;
-
-  function setOpen(v, animate = true) {
-    card.classList.toggle("is-open", v);
-    head.setAttribute("aria-expanded", String(v));
-    selectionMotion.disclose(panel, v, animate);
+function drawRecords(days, expandedDate = openDate) {
+  logListEl.replaceChildren();
+  if (!days.length) {
+    const note=document.createElement("p");
+    note.className="log-empty";
+    note.textContent="この期間の学習記録はありません。";
+    logListEl.append(note);
   }
-  head.addEventListener("click", () => setOpen(!card.classList.contains("is-open")));
+  days.slice().reverse().forEach((d) => {
+    const total = dayTotalMinutes(d);
+    const subjectTotals = daySubjectTotals(d);
 
-  card.appendChild(head);
-  card.appendChild(bar);
-  card.appendChild(panel);
-  logListEl.appendChild(card);
+    const card = document.createElement("div");
+    card.className = "card card-flush";
+    card.id = "day-" + d.date;
 
-  if (d.date === openDate) requestAnimationFrame(() => setOpen(true, false));
-});
+    const head = document.createElement("button");
+    head.className = "log-head";
+    head.setAttribute("aria-expanded", "false");
+    head.innerHTML = `
+      <span class="log-head-text">
+        <span class="log-date">${d.date.slice(5).replace("-", "/")}(${d.weekday.replace("曜日","")})${d.date === latestDate ? '<span class="log-date-today">さいしん</span>' : ""}</span>
+        <span class="log-meta">${annotateFurigana("教材")} ${d.sessions.length}件・${annotateFurigana("休憩")} ${d.breaks.length}回</span>
+      </span>
+      <span class="log-head-right">
+        <span class="log-total">${minLabel(total)}</span>
+        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+      </span>
+    `;
 
-if (openDate) {
+    const bar = document.createElement("div");
+    bar.className = "log-bar";
+    Object.entries(subjectTotals).filter(([, m]) => m > 0).forEach(([name, m]) => {
+      const seg = document.createElement("div");
+      seg.style.background = SUBJECT_COLORS[name];
+      seg.style.width = (m / total) * 100 + "%";
+      bar.appendChild(seg);
+    });
+
+    const panel = document.createElement("div");
+    panel.className = "accordion-panel";
+    panel.hidden = true;
+
+    const sessionsHtml = d.sessions.map((s) => `
+      <div class="log-session">
+        <span class="log-icon">${subjectIconSvg(s.subject)}</span>
+        <span class="log-session-text">
+          <span class="log-session-title">${annotateFurigana(s.subject)}:${annotateFurigana(s.material)}</span>
+          <span class="log-session-sub">${s.pages ? s.pages+"ページ・" : ""}${s.start}〜${s.end}(${minLabel(sessionMinutes(s))})</span>
+        </span>
+      </div>
+    `).join("");
+
+    const breaksHtml = d.breaks.length ? `
+      <div class="log-breaks">
+        ${d.breaks.map((b) => `
+          <div class="log-break">
+            <span class="log-icon log-icon-rest">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v3M10 2v3M14 2v3"/></svg>
+            </span>
+            <span class="log-break-name">${annotateFurigana("休憩")}:${b.reason}</span>
+            <span class="log-break-time">${b.start}〜${b.end}(${b.minutes}分)</span>
+          </div>
+        `).join("")}
+      </div>
+    ` : "";
+
+    const emptyHtml = d.sessions.length === 0 ? `<div class="log-empty">この日の${annotateFurigana("学習記録")}はありません</div>` : "";
+
+    panel.innerHTML = `<div class="log-body">${sessionsHtml}${emptyHtml}${breaksHtml}</div>`;
+
+    function setOpen(v, animate = true) {
+      card.classList.toggle("is-open", v);
+      head.setAttribute("aria-expanded", String(v));
+      selectionMotion.disclose(panel, v, animate);
+    }
+    head.addEventListener("click", () => setOpen(!card.classList.contains("is-open")));
+
+    card.appendChild(head);
+    card.appendChild(bar);
+    card.appendChild(panel);
+    logListEl.appendChild(card);
+
+    if (d.date === expandedDate) setOpen(true, false);
+  });
+}
+if (parentView) {
+  mountParentActivity(document.getElementById("sampleActivity"), trialHistoryDays, {
+    onChange({start,end,periodURL}) {
+      drawRecords(trialHistoryDays.filter(d=>d.date>=start && d.date<=end && d.sessions.length), start===end?start:null);
+      const href=periodURL("sample-parent.html");
+      document.getElementById("logHomeTab").href=href;
+      document.querySelector(".back-btn").href=href;
+      applyKanjiLevel(currentLevel);
+    }
+  });
+} else drawRecords(WEEK_DETAIL);
+
+if (openDate && !parentView) {
   const target = document.getElementById("day-" + openDate);
   if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
 }

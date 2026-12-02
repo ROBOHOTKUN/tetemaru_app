@@ -1,6 +1,7 @@
+import {mountParentActivity,sessionTimeLabel} from './parent-activity.js';
 import {getStudyGrade, subjectsForGrade, normalizeSubject, subjectLabel, subjectRuby} from './curriculum.js';
 import {dateAt, family} from './store.js';
-import {getDays, isDemo, parentAllowed, clearParentAccess} from './zip-records.js';
+import {getDays, isDemo, journalToday, parentAllowed, clearParentAccess} from './zip-records.js';
 
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'child' ? 'child' : 'parent';
@@ -24,9 +25,9 @@ const periodDate = document.getElementById('periodDate');
 const prev = document.getElementById('periodPrev');
 const next = document.getElementById('periodNext');
 let period = params.get('period') === 'month' ? 'month' : 'day';
-let selectedDate = initialDate || dateAt();
+let selectedDate = initialDate || journalToday(isDemo);
 const localDate = value => new Date(value+'T12:00:00');
-if (dateAt(localDate(selectedDate)) !== selectedDate || selectedDate > dateAt()) selectedDate = dateAt();
+if (dateAt(localDate(selectedDate)) !== selectedDate || selectedDate > journalToday(isDemo)) selectedDate = journalToday(isDemo);
 const message = document.getElementById('recordMessage');
 const child = role === 'child';
 function wording(kana, kanji) {
@@ -42,7 +43,6 @@ function renderLabels() {
   document.querySelector('.header-sub').hidden = child;
   document.getElementById('subjectTitle').textContent = wording('きょうかをえらぶ','教科を選ぶ');
   document.getElementById('logTabLabel').textContent = child ? wording('きろく','記録') : '学習記録';
-  document.querySelector('.weekly-panel h2').textContent = wording('この7日かんのようす','この7日間の様子');
   back.setAttribute('aria-label',child ? wording('こども画面にもどる','子ども画面に戻る') : '保護者ホームへ戻る');
 }
 const dayFormat = new Intl.DateTimeFormat('ja-JP', {month:'long',day:'numeric',weekday:'short'});
@@ -58,7 +58,7 @@ function drawPeriod() {
   const monthly = period === 'month';
   const key = monthly ? selectedDate.slice(0,7) : selectedDate;
   const date = localDate(selectedDate);
-  const today = dateAt();
+  const today = journalToday(isDemo);
   const selected = days.filter(day => monthly ? day.date.startsWith(key+'-') : day.date === key);
   periodDate.textContent = monthly ? monthFormat.format(date) :
     (selectedDate.slice(0,4) === today.slice(0,4) ? '' : date.getFullYear()+'年') + dayFormat.format(date);
@@ -90,7 +90,7 @@ function updatePeriod() {
   const url = new URL(location.href);
   if (period === 'month') url.searchParams.set('period','month');
   else url.searchParams.delete('period');
-  url.hash = selectedDate === dateAt() ? '' : selectedDate;
+  url.hash = selectedDate === journalToday(isDemo) ? '' : selectedDate;
   window.history.replaceState(null,'',url);
   document.getElementById('logTab').href = url.href;
   selectionMotion.change([summary],drawPeriod);
@@ -111,14 +111,12 @@ function stepPeriod(delta) {
     date.setDate(Math.min(day,last));
   } else date.setDate(date.getDate()+delta);
   selectedDate = dateAt(date);
-  if (selectedDate > dateAt()) selectedDate = dateAt();
+  if (selectedDate > journalToday(isDemo)) selectedDate = journalToday(isDemo);
   updatePeriod();
 }
 prev.addEventListener('click', () => stepPeriod(-1));
 next.addEventListener('click', () => stepPeriod(1));
 
-const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ruby = text => annotateFurigana(escape(text));
 const sessionMinutes = session => Math.max(0,Number(session.ms)||0)/60000;
 function dayTotalMinutes(day){ return day.sessions.reduce((sum,s)=>sum+sessionMinutes(s),0); }
 function bySubject(sessions){
@@ -129,43 +127,6 @@ function bySubject(sessions){
   }
   return result;
 }
-const subjectColor = subject => Object.hasOwn(SUBJECT_COLORS,subject)?SUBJECT_COLORS[subject]:'var(--rest)';
-function restMinutes(b){
-  if(Number.isFinite(b.startedAt) && Number.isFinite(b.endedAt))return Math.max(0,b.endedAt-b.startedAt)/60000;
-  if(Number.isFinite(b.minutes))return Math.max(0,b.minutes);
-  return 0;
-}
-let weekDays=[], weekSelected=0;
-function renderWeek(){
-  if(!weekDays.length)return;
-  const max=Math.max(1,...weekDays.map(dayTotalMinutes));
-  document.getElementById('bars').innerHTML=weekDays.map((d,i)=>{
-    const m=dayTotalMinutes(d);
-    const segments=[...bySubject(d.sessions)].map(([subject,minutes])=>`<span class="bar-seg" style="height:${m?minutes/m*100:0}%;background:${subjectColor(subject)}"></span>`).join('');
-    return `<button type="button" class="bar-btn" data-day="${i}" aria-label="${escape(d.date)} ${minLabel(m)}" aria-pressed="${weekSelected===i}"><span class="bar-value">${minLabel(m)}</span><span class="bar-stack" style="height:${max?m/max*100:0}%">${segments}</span></button>`;
-  }).join('');
-  document.getElementById('bars').onclick=e=>{
-    const button=e.target.closest('[data-day]');
-    if(!button)return;
-    weekSelected=Number(button.dataset.day);
-    renderWeek();
-  };
-  document.getElementById('barLabels').innerHTML=weekDays.map((d,i)=>`<span class="${i===weekSelected?'selected':''}">${escape(d.label)}</span>`).join('');
-  document.getElementById('weekTotal').textContent=minLabel(weekDays.reduce((sum,d)=>sum+dayTotalMinutes(d),0));
-  const subjects=[...new Set(weekDays.flatMap(d=>d.sessions.map(s=>s.subject)))];
-  document.getElementById('legend').innerHTML=subjects.map(name=>`<span class="legend-item"><span class="dot" style="background:${subjectColor(name)}"></span>${subjectRuby(name).outerHTML}</span>`).join('');
-  const day=weekDays[weekSelected];
-  document.getElementById('detailDate').textContent=day.date.slice(5).replace('-','/')+'（'+day.weekday.replace('曜日','')+'）';
-  document.getElementById('detailTotal').textContent=minLabel(dayTotalMinutes(day));
-  const detail=[...bySubject(day.sessions)].map(([subject,m])=>`<div class="detail-row"><span class="dot" style="background:${subjectColor(subject)}"></span><span class="detail-name">${subjectRuby(subject).outerHTML}</span><span class="detail-min">${minLabel(m)}</span></div>`);
-  if(day.breaks.length){
-    const rest=day.breaks.reduce((sum,b)=>sum+restMinutes(b),0);
-    detail.push(`<div class="detail-row"><span class="dot" style="background:var(--rest)"></span><span class="detail-name">${ruby('休憩')}</span><span class="detail-min">${minLabel(rest)}（${day.breaks.length}回）</span></div>`);
-  }
-  if(!detail.length)detail.push('<p class="setting-note">'+wording('この日のきろくは まだありません。','この日の記録はまだありません。')+'</p>');
-  document.getElementById('detailRows').innerHTML=detail.join('');
-}
-
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -197,7 +158,7 @@ function detail(container, title, value) {
   container.append(row);
 }
 
-function sessionRow(session) {
+function sessionRow(session,date) {
   const row = element('div','log-session');
   const icon = element('span','log-icon');
   const path = Object.hasOwn(iconPaths,session.subject) ? iconPaths[session.subject] : iconPaths['国語'];
@@ -218,12 +179,10 @@ function sessionRow(session) {
   }
   detail(content,'次にやりたいこと',session.next);
   detail(content,'目標',session.goal);
-  let duration=minLabel(Math.max(0,Number(session.ms)||0)/60000);
-  if (Number.isFinite(session.startedAt) && Number.isFinite(session.endedAt)) {
-    const clock = new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit'});
-    duration += '（'+clock.format(session.startedAt)+'〜'+clock.format(session.endedAt)+'）';
-  }
-  detail(content,'学習時間',duration);
+  const minutes=sessionMinutes(session);
+  const duration=minutes>0 && minutes<1 ? '1分未満' : minLabel(Math.round(minutes));
+  detail(content,'学習時間',duration+'（'+sessionTimeLabel(session,date)+'）');
+  if(session.fast===true)content.append(element('small','log-session-sub','早送りタイマーの記録'));
   row.append(icon,content);
   return row;
 }
@@ -264,7 +223,7 @@ function dayCard(day, latest) {
   head.setAttribute('aria-controls',panel.id);
   function buildDetails() {
     const body=element('div','log-body');
-    for (const s of day.sessions) body.append(sessionRow(s));
+    for (const s of day.sessions) body.append(sessionRow(s,day.date));
     if (breaks.length) {
       const block=element('div','log-breaks');
       const clock=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit'});
@@ -354,12 +313,13 @@ options.addEventListener('click', event => {
   drawChoices();
   selectionMotion.change([list], drawCards);
 });
+let visibleDays=[];
 function drawCards() {
   const curriculum = subjectsForGrade(grade);
-  const subset = subject ? days.map(day => {
+  const subset = subject ? visibleDays.map(day => {
     const sessions = day.sessions.filter(row => matchesSubject(row, curriculum));
     return {...day,sessions,breaks:sessions.flatMap(row => row.breaks || [])};
-  }) : days;
+  }) : visibleDays;
   const visible = subset.filter(d => d.sessions.length || (!subject && d.date === initialDate));
   const latest=subset.filter(d=>d.sessions.length).at(-1)?.date;
   if (visible.length) list.replaceChildren(...visible.slice().reverse().map(d=>dayCard(d,latest)));
@@ -384,10 +344,13 @@ function refresh() {
     drawPeriod();
     return;
   }
-  weekDays = getDays(history, {grade, weekOnly:true});
-  drawChoices();
-  renderWeek();
-  drawCards();
+  mountParentActivity(document.getElementById('parentActivity'),days,{today:journalToday(isDemo),onChange:({start,end,periodURL})=>{
+    visibleDays=days.filter(day=>day.date>=start && day.date<=end);
+    back.href=homeTab.href=periodURL('parent.html'+(isDemo?'?mode=demo':''));
+    document.getElementById('logTab').href=periodURL(location.href);
+    drawChoices();
+    drawCards();
+  }});
 }
 
 async function render() {
@@ -398,7 +361,10 @@ async function render() {
       const f=await family();
       if (request!==rendering) return;
       if (role==='parent' && !parentAllowed(f)) {
-        location.replace('./parent.html?next=log'+location.hash);
+        const url=new URL('./parent.html?next=log',location.href);
+        if(params.has('period'))url.searchParams.set('period',params.get('period'));
+        url.hash=location.hash;
+        location.replace(url);
         return;
       }
       if (role==='child') clearParentAccess();
@@ -408,13 +374,12 @@ async function render() {
     if (request !== rendering) return;
     grade = stored;
     history = saved;
-    weekSelected=6;
     refresh();
     message.textContent='';
     if (child) return;
     filter.disabled=false;
     if(focusFilter){filter.focus();focusFilter=false}
-    else if (initialDate) document.getElementById('day-'+initialDate)?.scrollIntoView({block:'nearest'});
+    else if (initialDate && !params.has('period')) document.getElementById('day-'+initialDate)?.scrollIntoView({block:'nearest'});
   } catch {
     if (request===rendering) message.textContent='記録を読み込めませんでした。もう一度画面を開いてください。';
   }
@@ -422,14 +387,14 @@ async function render() {
 
 function conceal(){
   ++rendering;
-  history=[]; days=[]; weekDays=[];
+  history=[]; days=[]; visibleDays=[];
   childJournal.hidden=true; parentJournal.hidden=true;
   summary.replaceChildren();
   if (sheet.open) sheet.close();
   filter.disabled=true;
   options.replaceChildren();
   list.replaceChildren();
-  for (const id of ['bars','barLabels','weekTotal','legend','detailDate','detailTotal','detailRows']) document.getElementById(id).replaceChildren();
+  document.getElementById('parentActivity').replaceChildren();
 }
 window.addEventListener('pagehide',conceal);
 window.addEventListener('pageshow',e=>{if(e.persisted) render()});

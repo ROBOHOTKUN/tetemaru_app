@@ -6,12 +6,13 @@
 <meta name="theme-color" content="#FFF7F3">
 <title>ててまる 保護者ホーム</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dashboard.css">
 <script src="selection-motion.js"></script>
 <script src="data.js"></script><script src="trial-data.js"></script>
 <link rel="stylesheet" href="glass-theme.css">
 </head>
 <body>
-<div class="phone">
+<div class="phone dashboard parent-page">
 
   <header class="header">
     <div class="header-row header-top">
@@ -37,23 +38,11 @@
     </div>
   </header>
 
-  <div class="level-picker-row">
-    <span class="level-picker-label">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
-      かんじ レベル
-    </span>
-    <div class="level-picker" id="levelPicker">
-      <button class="level-btn" data-level="1">1年</button>
-      <button class="level-btn" data-level="2">2年</button>
-      <button class="level-btn active" data-level="3">3年</button>
-      <button class="level-btn" data-level="6">ぜんぶ</button>
-    </div>
-  </div>
-
-  <main class="content">
+  <main class="content dashboard-layout">
+    <section class="parent-history" aria-label="学習の記録" id="sampleActivity"></section>
 
     <!-- 今日の学習 -->
-    <section>
+    <section class="daily-panel">
       <h2 class="section-title kanji-text">今日の学習</h2>
       <div class="section-body">
         <div class="stat-row">
@@ -85,28 +74,6 @@
       </div>
     </section>
 
-    <!-- 直近7日のようす -->
-    <section>
-      <div class="chart-top-row">
-        <h2 class="section-title kanji-text">直近7日のようす</h2>
-        <span class="chart-total"><span class="kanji-text">合計</span> <strong id="weekTotal"></strong></span>
-      </div>
-      <div class="section-body">
-        <div class="card">
-          <div class="bars" id="bars"></div>
-          <div class="bar-labels" id="barLabels"></div>
-          <div class="legend" id="legend"></div>
-          <div class="detail-box">
-            <div class="detail-top">
-              <span class="detail-date" id="detailDate"></span>
-              <span class="detail-total" id="detailTotal"></span>
-            </div>
-            <div class="detail-rows" id="detailRows"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- 質問・振り返り -->
     <section>
       <h2 class="section-title kanji-text">質問・振り返り</h2>
@@ -118,6 +85,19 @@
       <h2 class="section-title kanji-text">保護者設定</h2>
       <div class="section-body">
         <div class="card">
+  <div class="level-picker-row">
+    <span class="level-picker-label">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+      かんじ レベル
+    </span>
+    <div class="level-picker" id="levelPicker">
+      <button class="level-btn" data-level="1">1年</button>
+      <button class="level-btn" data-level="2">2年</button>
+      <button class="level-btn active" data-level="3">3年</button>
+      <button class="level-btn" data-level="6">ぜんぶ</button>
+    </div>
+  </div>
+
           <div class="setting-row">
             <label class="setting-label" for="sleep">
               <span class="setting-label-top">
@@ -163,7 +143,8 @@
   </nav>
 </div>
 
-<script>
+<script type="module">
+import {mountParentActivity} from "./parent-activity.js";
 const currentDay=WEEK_DETAIL.at(-1);
 const values=document.querySelectorAll('.stat-value');
 values[0].textContent=minLabel(dayTotalMinutes(currentDay));
@@ -179,96 +160,6 @@ for(const id of ['sleep','notif']){
 const note=document.getElementById('notif');
 function showBadge(){badge.style.visibility=note.checked?'visible':'hidden'}
 note.addEventListener('change',()=>selectionMotion.change([badge.closest('.goal-row')],showBadge));showBadge();
-const totals = WEEK_DETAIL.map((d) => dayTotalMinutes(d));
-const maxTotal = Math.max(1, ...totals);
-let selected = WEEK_DETAIL.length-1; // 土曜日をデフォルト表示
-
-const barsEl = document.getElementById("bars");
-const labelsEl = document.getElementById("barLabels");
-const legendEl = document.getElementById("legend");
-const detailDateEl = document.getElementById("detailDate");
-const detailTotalEl = document.getElementById("detailTotal");
-const detailRowsEl = document.getElementById("detailRows");
-
-document.getElementById("weekTotal").textContent = minLabel(totals.reduce((a, b) => a + b, 0));
-
-Object.entries(SUBJECT_COLORS).forEach(([name, color]) => {
-  const item = document.createElement("span");
-  item.className = "legend-item";
-  item.innerHTML = `<span class="dot" style="background:${color}"></span>${annotateFurigana(name)}`;
-  legendEl.appendChild(item);
-});
-
-const CHEVRON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>`;
-
-function render() {
-  barsEl.innerHTML = "";
-  labelsEl.innerHTML = "";
-  WEEK_DETAIL.forEach((d, i) => {
-    const total = totals[i];
-    const subjectTotals = daySubjectTotals(d);
-    const btn = document.createElement("button");
-    btn.className = "bar-btn";
-    btn.setAttribute("aria-label", `${d.date} ${minLabel(total)}`);
-    btn.setAttribute("aria-pressed", i === selected ? "true" : "false");
-
-    const value = document.createElement("span");
-    value.className = "bar-value";
-    value.textContent = minLabel(total);
-    btn.appendChild(value);
-
-    // 棒の高さはその週でいちばん長い日を基準にする
-    const stack = document.createElement("div");
-    stack.className = "bar-stack";
-    stack.style.height = (total / maxTotal) * 100 + "%";
-    Object.entries(subjectTotals).filter(([, m]) => m > 0).forEach(([name, m]) => {
-      const seg = document.createElement("div");
-      seg.className = "bar-seg";
-      seg.style.height = (m / total) * 100 + "%";
-      seg.style.background = SUBJECT_COLORS[name];
-      stack.appendChild(seg);
-    });
-    btn.appendChild(stack);
-    btn.addEventListener("click", () => {
-      if (selected === i) return;
-      selectionMotion.change([detailRowsEl.closest(".detail-box")], () => { selected = i; render(); });
-      barsEl.children[i].focus({preventScroll:true});
-    });
-    barsEl.appendChild(btn);
-
-    const lab = document.createElement("span");
-    lab.textContent = d.label;
-    if (i === selected) lab.classList.add("selected");
-    labelsEl.appendChild(lab);
-  });
-
-  selectionMotion.indicator(labelsEl);
-  const d = WEEK_DETAIL[selected];
-  const total = totals[selected];
-  const subjectTotals = daySubjectTotals(d);
-  detailDateEl.textContent = `${d.date.slice(5).replace("-", "/")}(${d.weekday.replace("曜日", "")})`;
-  detailTotalEl.textContent = minLabel(total);
-  detailRowsEl.innerHTML = "";
-  Object.entries(subjectTotals).filter(([, m]) => m > 0).forEach(([name, m]) => {
-    const row = document.createElement("div");
-    row.className = "detail-row";
-    row.innerHTML = `<span class="dot" style="background:${SUBJECT_COLORS[name]}"></span><span class="detail-name">${annotateFurigana(name)}</span><span class="detail-min">${minLabel(m)}</span>`;
-    detailRowsEl.appendChild(row);
-  });
-  if (d.breaks.length) {
-    const row = document.createElement("div");
-    row.className = "detail-row";
-    row.innerHTML = `<span class="dot" style="background:var(--rest)"></span><span class="detail-name">${annotateFurigana("休憩")}</span><span class="detail-min">${minLabel(dayBreakMinutes(d))}(${d.breaks.length}回)</span>`;
-    detailRowsEl.appendChild(row);
-  }
-  const more = document.createElement("a");
-  more.className = "more-link pressable";
-  more.href = `sample-log.html?role=parent#${d.date}`;
-  more.innerHTML = `この日の${annotateFurigana("詳細")}を見る ${CHEVRON}`;
-  detailRowsEl.appendChild(more);
-  applyKanjiLevel(currentLevel);
-}
-
 // ---- 質問・振り返り(アコーディオン) ----
 const MASCOT_MINI = '<img class="qa-answer-mascot" width="26" height="26" style="object-fit:contain" src="./friend-front.png" alt="">';
 
@@ -336,7 +227,12 @@ levelPickerEl.querySelectorAll(".level-btn").forEach((btn) => {
   });
 });
 selectionMotion.indicator(levelPickerEl);
-render();
+mountParentActivity(document.getElementById("sampleActivity"), trialHistoryDays, {
+  detailLink:"sample-log.html?role=parent",
+  onChange({periodURL}) {
+    document.querySelector('a.tab[href*="sample-log.html"]').href=periodURL("sample-log.html?role=parent");
+  }
+});
 applyKanjiLevel(currentLevel);
 </script>
 </body>

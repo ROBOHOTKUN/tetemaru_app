@@ -34,7 +34,7 @@ function makeDay(date) {
   const label = '日月火水木金土'[d.getDay()];
   return {date,label,weekday:label+'曜日',sessions:[],breaks:[]};
 }
-// One week of sample activities per grade, in addition to real demo sessions.
+// Grade-specific topics for the fixed demonstration history.
 // Actual sessions keep the subjects and titles they were saved with.
 const sampleMaterials = [
   [
@@ -78,22 +78,43 @@ const sampleMaterials = [
   ],
 ];
 
+const demoStart = '2026-06-06';
+const demoEnd = '2026-12-05';
+
+export function journalToday(demo) {
+  const today = dateAt();
+  return demo && today < demoEnd ? demoEnd : today;
+}
+
+// Fixed local dates keep example sessions stable across reloads and time zones.
 function demoHistory(grade) {
-  const samples = sampleMaterials[grade - 1].map(([subject, material], index) => {
-    const daysAgo = index % 7;
-    const date = dayAgo(daysAgo);
-    const start = new Date(date+'T16:00:00');
-    start.setMinutes((index < 7 ? 0 : 45) + daysAgo % 3 * 5);
-    const startedAt = start.getTime();
-    const ms = [15,20,10,15,10,20,15][daysAgo] * 60000;
-    const breakMs = index === 7 ? 5 * 60000 : 0;
-    const breakStart = startedAt + 8 * 60000;
-    return {
-      id: `sample-grade-${grade}-${index}`, kind: 'practice', grade,
-      date, subject, material, ms, startedAt, endedAt: startedAt + ms + breakMs,
-      breaks: breakMs ? [{startedAt:breakStart, endedAt:breakStart + breakMs}] : [],
-    };
-  });
+  const materials = sampleMaterials[grade - 1];
+  const samples = [];
+  const day = new Date(demoStart+'T12:00:00');
+  const last = new Date(demoEnd+'T12:00:00');
+  let index = 0;
+  while (day <= last) {
+    const weekday = day.getDay();
+    if (weekday !== 0) {
+      const date = dateAt(day);
+      const sessions = (weekday === 3 || weekday === 6) ? 2 : 1;
+      for (let slot = 0; slot < sessions; slot++, index++) {
+        const [subject, material] = materials[index % materials.length];
+        const start = new Date(day);
+        start.setHours(weekday === 6 ? 10 : 16, slot * 45 + index % 3 * 5, 0, 0);
+        const startedAt = start.getTime();
+        const ms = [15, 20, 10, 25, 20][index % 5] * 60000;
+        const breakMs = slot === 1 && index % 2 === 0 ? 5 * 60000 : 0;
+        const breakStart = startedAt + 8 * 60000;
+        samples.push({
+          id: `sample-grade-${grade}-${date}-${slot}`, kind: 'practice', grade,
+          date, subject, material, ms, startedAt, endedAt: startedAt + ms + breakMs,
+          breaks: breakMs ? [{startedAt:breakStart, endedAt:breakStart + breakMs}] : [],
+        });
+      }
+    }
+    day.setDate(day.getDate()+1);
+  }
   return samples.concat(completedDemoSessions());
 }
 

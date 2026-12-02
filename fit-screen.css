@@ -83,7 +83,7 @@
 }
 #childPhone .satellite.sat-accent { background: var(--action); border-color: var(--action); }
 #childPhone .sat-value { color: var(--ink); }
-#childPhone .sat-accent :is(.sat-value,.sat-label) { color: var(--white); }
+#childPhone .sat-accent :is(.sat-value,.sat-label) { color: var(--on-action); }
 #childPhone .goal-card {
   flex: none; align-items: stretch; gap: 7px; padding: 14px 15px;
   background: var(--paper); border: 1px solid var(--line); border-radius: 20px;
@@ -114,7 +114,7 @@
 #childPhone .goal-minutes:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 5px; }
 #childPhone .goal-card .start-btn {
   min-height: 46px; margin: 2px 0 0; padding: 10px 14px;
-  border-radius: 12px; background: var(--action); color: var(--white); box-shadow: none;
+  border-radius: 12px; background: var(--action); color: var(--on-action); box-shadow: none;
   font-size: 16px; font-weight: 750; letter-spacing: 0;
 }
 @media (max-height: 740px) {
@@ -135,7 +135,7 @@
   box-sizing: border-box; min-height: 46px; justify-content: center; border-radius: 12px;
 }
 #childPhone .allowed-box .allowed-item { background: var(--paper); border: 1px solid var(--line); }
-#childPhone .unlock-btn { color: var(--white); background: var(--action); border: none; }
+#childPhone .unlock-btn { color: var(--on-action); background: var(--action); border: none; }
 #childPhone .praise-card { border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow-card); }
 @media (max-height: 620px) {
   #childPhone :is(.lock-overlay,.praise-overlay) { padding-block: 16px; gap: 8px; }
