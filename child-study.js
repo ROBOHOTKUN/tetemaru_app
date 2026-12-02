@@ -8,7 +8,7 @@ import {autoUnlock} from './autofill.js';
 import {fitHomeStage} from './fit-screen.js';
 import {getStudyGrade,normalizeSubject,subjectLabel,subjectRuby} from './curriculum.js';
 import {mountGoalPicker} from './goal-picker.js';
-import {mountBackgrounds} from './backgrounds.js';
+import {mountBackgrounds,starsOf} from './backgrounds.js';
 import {mountMiniGame} from './minigame.js';
 
 const $=id=>document.getElementById(id);
@@ -197,7 +197,12 @@ function showPraise(run){
  $('praiseClose').focus({preventScroll:true});
  ui.setSpeech($('praiseTitle').textContent+' '+$('praiseMsg').textContent);
 }
+// 「やったー！」: まだ ごほうびゲームを していなければ、まず ゲームに さそう(あとで を えらぶと とじる)
 function closePraise(){
+ if(miniGame?.offer(closePraiseNow))return;
+ closePraiseNow();
+}
+function closePraiseNow(){
  miniGame?.close();bgHold=false;
  $('praiseOverlay').hidden=true;
  if(!paint())ui.setSpeech(upperGrade()?'頑張った時間を記録したよ。':'がんばった じかんを きろく したよ。',{voice:false});
@@ -526,7 +531,7 @@ async function init(){
  setupName();
  // ゲームの ごほうびの ほしは childPrefs.gameStars に ためて、はいけいの アンロックに つかう
  miniGame=mountMiniGame({onClose:()=>$('gameOpen').focus({preventScroll:true}),
-  onReward:n=>{load(v=>{const child=v.childPrefs??={};child.gameStars=(Number(child.gameStars)||0)+n}).catch(()=>{})}});
+  onReward:n=>{load(v=>{const child=v.childPrefs??={};child.gameStars=starsOf(child)+n}).catch(()=>{})}});
  $('praiseClose').onclick=closePraise;$('pauseBtn').onclick=transact(pauseTimer);$('unlockBtn').onclick=transact(unlock);
  body.onclick=e=>{
   const choice=e.target.closest('[data-topic]'),action=e.target.closest('[data-demo]');
