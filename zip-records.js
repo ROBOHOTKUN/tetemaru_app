@@ -87,8 +87,8 @@ export function journalToday(demo) {
 }
 
 // Fixed local dates keep example sessions stable across reloads and time zones.
-function demoHistory(grade) {
-  const materials = sampleMaterials[grade - 1];
+function sampleHistory(grade) {
+  const materials = sampleMaterials[(grade || 3) - 1] || sampleMaterials[2];
   const samples = [];
   const day = new Date(demoStart+'T12:00:00');
   const last = new Date(demoEnd+'T12:00:00');
@@ -115,7 +115,15 @@ function demoHistory(grade) {
     }
     day.setDate(day.getDate()+1);
   }
-  return samples.concat(completedDemoSessions());
+  return samples;
+}
+function demoHistory(grade) {
+  return sampleHistory(grade).concat(completedDemoSessions());
+}
+// 家庭用でも、発表用デモと 同じ 学習記録の例を 出す(きょうより 前の日の ぶんだけ)
+function homeHistory(history, grade) {
+  const today = dateAt();
+  return sampleHistory(grade).filter(s => s.date < today).concat(history || []);
 }
 
 export function getDays(history,{weekOnly=false, grade}={}) {
@@ -124,7 +132,7 @@ export function getDays(history,{weekOnly=false, grade}={}) {
     const d=dayAgo(i);
     days.set(d,makeDay(d));
   }
-  for (const session of isDemo ? demoHistory(grade ?? getStudyGrade(true)) : history || []) {
+  for (const session of isDemo ? demoHistory(grade ?? getStudyGrade(true)) : homeHistory(history, grade)) {
     const date=session.date;
     if (!date || (weekOnly && !days.has(date))) continue;
     if (!days.has(date)) days.set(date,makeDay(date));

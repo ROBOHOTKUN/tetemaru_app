@@ -1,5 +1,5 @@
 // ごほうびの ミニゲーム(勉強が おわった ほめる画面から あそぶ)
-// ・ゲームは 3しゅるい: ほしキャッチ / ペアさがし / たしざんダッシュ
+// ・ゲームは 6しゅるい(ランダムで きまる): ほしキャッチ / ペアさがし / たしざんダッシュ / ひょっこりタッチ / かぞえてタッチ / なかまはずれ
 // ・むずかしさは かんたん / ふつう / むずかしい
 // ・できばえ(★0〜3) × むずかしさ(1〜3ばい) の「ごほうびの ほし」を もらえる。
 //   もらえるのは 1かいの べんきょうで 1かい だけ(ほめる画面を ひらくたびに 1かい)。
@@ -144,11 +144,139 @@ const mathGame = {
   },
 };
 
-export const GAMES = [catchGame, pairsGame, mathGame];
+// ---- ゲーム4: ひょっこりタッチ(あなから かおを だす ててまるを タッチ。きんいろは 3てん、むずかしいは くろい くもに ちゅうい) ----
+const peekGame = {
+  id: 'peek', name: 'ひょっこりタッチ',
+  rule: {easy: 'かおを だした ててまるを タッチ！', normal: 'きんいろの ててまるは 3てん！', hard: 'くろい くもは さわると −2てん！'},
+  seconds: {easy: 20, normal: 20, hard: 20},
+  goals: {easy: [5, 10, 15], normal: [8, 14, 20], hard: [8, 15, 22]},
+  setting: {easy: {up: 1400, gap: 900, holes: 6}, normal: {up: 1000, gap: 650, holes: 9}, hard: {up: 750, gap: 480, holes: 9, cloud: 0.25}},
+  start(field, level, api) {
+    const set = this.setting[level];
+    const grid = document.createElement('div');
+    grid.className = 'peek-grid'; grid.style.setProperty('--cols', 3);
+    const holes = Array.from({length: set.holes}, () => {
+      const h = document.createElement('button');
+      h.type = 'button'; h.className = 'peek-hole'; h.setAttribute('aria-label', 'あな');
+      h.innerHTML = '<span class="peek-pop"></span>';
+      h.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (!h.dataset.kind || h.classList.contains('hit')) return;
+        const pts = h.dataset.kind === 'gold' ? 3 : h.dataset.kind === 'cloud' ? -2 : 1;
+        api.add(pts); h.dataset.pts = (pts > 0 ? '+' : '') + pts;
+        h.classList.add('hit'); setTimeout(() => hide(h), 260);
+      });
+      grid.append(h); return h;
+    });
+    const timers = new Set();
+    const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+    function hide(h) { h.classList.remove('up', 'hit'); delete h.dataset.kind; }
+    function pop() {
+      const free = holes.filter(h => !h.dataset.kind);
+      if (free.length) {
+        const h = free[rand(free.length)], r = Math.random();
+        const kind = set.cloud && r < set.cloud ? 'cloud' : r > 0.86 && level !== 'easy' ? 'gold' : 'pal';
+        h.dataset.kind = kind;
+        h.querySelector('.peek-pop').innerHTML = kind === 'cloud'
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19h10.5a4.5 4.5 0 0 0 .7-8.95A6 6 0 0 0 6.6 8.6 5.2 5.2 0 0 0 7 19Z"/></svg>'
+          : '<img src="./friend-front.png" alt="" draggable="false">';
+        h.setAttribute('aria-label', kind === 'cloud' ? 'くろい くも' : 'ててまる');
+        h.classList.add('up');
+        later(() => { if (!h.classList.contains('hit')) hide(h); }, set.up);
+      }
+      later(pop, set.gap);
+    }
+    field.append(grid); pop();
+    return () => timers.forEach(clearTimeout);
+  },
+};
 
+// ---- ゲーム5: かぞえてタッチ(ほしは いくつ？ むずかしいは ハートが まざる) ----
+const countGame = {
+  id: 'count', name: 'かぞえてタッチ',
+  rule: {easy: 'ほしは いくつ あるかな？', normal: 'ほしは いくつ あるかな？', hard: 'ハートは かぞえないよ。ほしだけ かぞえてね！'},
+  seconds: {easy: 30, normal: 30, hard: 30},
+  goals: {easy: [4, 7, 10], normal: [4, 7, 10], hard: [3, 6, 9]},
+  setting: {easy: {lo: 1, hi: 5, n: 3}, normal: {lo: 3, hi: 9, n: 3}, hard: {lo: 4, hi: 11, n: 4, decoy: true}},
+  start(field, level, api) {
+    const set = this.setting[level];
+    const box = document.createElement('div');
+    box.className = 'count-box';
+    let timer = 0;
+    const next = () => {
+      const ans = set.lo + rand(set.hi - set.lo + 1);
+      const decoys = set.decoy ? 1 + rand(4) : 0;
+      const marks = shuffle([...Array(ans).fill('star'), ...Array(decoys).fill('heart')]);
+      // かさならない よう 4×4 の ますに ちらす
+      const cells = shuffle([...Array(16).keys()]).slice(0, marks.length);
+      const choices = new Set([ans]);
+      while (choices.size < set.n) { const v = ans + rand(5) - 2; if (v > 0 && v !== ans) choices.add(v); }
+      box.innerHTML = `<div class="count-sky">${marks.map((m, i) => {
+        const c = cells[i], x = (c % 4) * 25 + 4 + rand(10), y = Math.floor(c / 4) * 25 + 4 + rand(10);
+        return `<span class="count-mark is-${m}" style="left:${x}%;top:${y}%">${svg(m === 'heart' ? HEART_PATH : STAR_PATH)}</span>`;
+      }).join('')}</div><div class="math-choices" style="--n:${set.n}"></div>`;
+      const wrap = box.querySelector('.math-choices');
+      for (const v of shuffle([...choices])) {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'math-choice'; btn.textContent = v;
+        btn.addEventListener('click', () => {
+          if (box.dataset.lock) return;
+          box.dataset.lock = '1';
+          if (v === ans) { btn.classList.add('right'); api.add(1); timer = setTimeout(() => { delete box.dataset.lock; next(); }, 380); }
+          else { btn.classList.add('wrong'); timer = setTimeout(() => { btn.classList.remove('wrong'); delete box.dataset.lock; }, 520); }
+        });
+        wrap.append(btn);
+      }
+    };
+    field.append(box); next();
+    return () => clearTimeout(timer);
+  },
+};
+
+// ---- ゲーム6: なかまはずれ(ひとつだけ ちがう ものを さがす) ----
+const ODD_SHAPES = PAIR_ICONS.map(([, d]) => d);
+const oddGame = {
+  id: 'odd', name: 'なかまはずれ',
+  rule: {easy: 'いろが ちがう ものを ひとつ さがそう！', normal: 'かたちが ちがう ものを ひとつ さがそう！', hard: 'すこしだけ いろが ちがうよ。よく みてね！'},
+  seconds: {easy: 30, normal: 30, hard: 30},
+  goals: {easy: [5, 9, 13], normal: [5, 9, 13], hard: [4, 8, 12]},
+  setting: {easy: {cols: 3}, normal: {cols: 4}, hard: {cols: 5}},
+  start(field, level, api) {
+    const cols = this.setting[level].cols;
+    const box = document.createElement('div');
+    box.className = 'odd-grid'; box.style.setProperty('--cols', cols);
+    let timer = 0;
+    const next = () => {
+      const hue = rand(360), shape = ODD_SHAPES[rand(ODD_SHAPES.length)];
+      let oddShape = shape, oddColor = `hsl(${hue} 70% 60%)`;
+      if (level === 'easy') oddColor = `hsl(${(hue + 150) % 360} 70% 60%)`;
+      else if (level === 'normal') oddShape = ODD_SHAPES.filter(d => d !== shape)[rand(ODD_SHAPES.length - 1)];
+      else oddColor = `hsl(${(hue + 28) % 360} 70% 54%)`;
+      const total = cols * cols, odd = rand(total);
+      box.replaceChildren(...Array.from({length: total}, (_, i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'odd-cell'; b.setAttribute('aria-label', (i + 1) + 'ばんめ');
+        b.style.color = i === odd ? oddColor : `hsl(${hue} 70% 60%)`;
+        b.innerHTML = svg(i === odd ? oddShape : shape);
+        b.addEventListener('click', () => {
+          if (box.dataset.lock) return;
+          if (i === odd) { box.dataset.lock = '1'; b.classList.add('right'); api.add(1); timer = setTimeout(() => { delete box.dataset.lock; next(); }, 350); }
+          else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 400); }
+        });
+        return b;
+      }));
+    };
+    field.append(box); next();
+    return () => clearTimeout(timer);
+  },
+};
+
+export const GAMES = [catchGame, pairsGame, mathGame, peekGame, countGame, oddGame];
+
+// ゲームは えらばず ランダム(まえと おなじ ゲームが つづかない)。むずかしさだけ えらぶ。
 export function mountMiniGame({onReward, onClose} = {}) {
   const root = document.getElementById('miniGame');
-  let game = GAMES[0], level = 'normal', score = 0, t0 = 0, total = 0, raf = 0, cleanup = null, rewarded = false;
+  let game = GAMES[0], level = 'normal', score = 0, t0 = 0, total = 0, raf = 0, cleanup = null, rewarded = false, spin = 0;
 
   root.innerHTML = `
     <div class="game-head">
@@ -162,44 +290,65 @@ export function mountMiniGame({onReward, onClose} = {}) {
   const q = name => root.querySelector(`[data-g="${name}"]`);
   const field = q('field'), panel = q('panel');
   const bestOf = () => readBest()[game.id + '.' + level] || 0;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // メニューでは てんすう・さいこうを かくす(タイトルは まんなかの まま)
   function showStats(on) { for (const n of ['score', 'best']) q(n).parentElement.style.visibility = on ? '' : 'hidden'; }
   function head(title) { q('title').textContent = title; q('score').textContent = score; q('best').textContent = bestOf(); }
   function rewardNote() {
     return rewarded ? '<p class="game-reward-note">ごほうびの ほしは もう もらったよ。あとは たのしもう！</p>'
                     : '<p class="game-reward-note is-open">こんかいの ゲームで ごほうびの ほしが もらえるよ！</p>';
   }
+  function pickGame() {
+    const others = GAMES.filter(g => g !== game);
+    game = others[rand(others.length)];
+  }
 
+  // ルーレットで ゲームを きめてから、むずかしさを えらんで はじめる
   function menu() {
     stop(); score = 0; field.replaceChildren(); q('bar').style.transform = 'scaleX(1)';
-    head('ミニゲーム');
-    showStats(false);
+    pickGame();
+    head('ミニゲーム'); showStats(false);
     panel.className = 'game-panel game-menu';
     panel.innerHTML = `
-      <p class="game-panel-title">どの ゲームで あそぶ？</p>
-      <div class="game-list">${GAMES.map(g => `<button type="button" class="game-pick" data-game="${g.id}" aria-pressed="${g === game}"><span class="game-pick-icon">${g.icon}</span><b>${g.name}</b></button>`).join('')}</div>
+      <p class="game-panel-title">きょうの ゲームは…</p>
+      <div class="game-roulette" data-g="roulette" aria-live="polite"><span class="game-pick-icon"></span><b></b></div>
       <p class="game-level-label">むずかしさ</p>
       <div class="game-levels">${LEVELS.map(l => `<button type="button" class="game-level" data-level="${l.id}" aria-pressed="${l.id === level}">${l.name}<small>ほし ×${l.bonus}</small></button>`).join('')}</div>
       <p class="game-panel-sub" data-g="rule"></p>
       ${rewardNote()}
-      <button type="button" class="start-btn game-start" data-act="start">はじめる</button>
+      <button type="button" class="start-btn game-start" data-act="start" disabled>はじめる</button>
       <button type="button" class="game-quit" data-act="quit">もどる</button>`;
+    const wheel = q('roulette');
+    const showGame = g => { wheel.querySelector('.game-pick-icon').innerHTML = g.icon || ICON[g.id] || ''; wheel.querySelector('b').textContent = g.name; };
     const sync = () => {
-      panel.querySelectorAll('.game-pick').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.game === game.id)));
       panel.querySelectorAll('.game-level').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
       q('rule').textContent = `${game.rule[level]}（${game.seconds[level]}びょう）`;
     };
-    panel.onclick = e => {
-      const g = e.target.closest('[data-game]'), l = e.target.closest('[data-level]'), act = e.target.closest('[data-act]')?.dataset.act;
-      if (g) game = GAMES.find(x => x.id === g.dataset.game);
-      if (l) level = l.dataset.level;
-      if (act === 'start') return start();
-      if (act === 'quit') return close();
-      sync();
+    const land = () => {
+      showGame(game); wheel.classList.add('landed'); sync();
+      const btn = panel.querySelector('[data-act="start"]'); btn.disabled = false; btn.focus({preventScroll: true});
     };
-    sync(); panel.hidden = false;
-    panel.querySelector('[data-act="start"]').focus({preventScroll: true});
+    // くるくる まわって きまる
+    clearTimeout(spin);
+    if (reduced()) land();
+    else {
+      let i = rand(GAMES.length), step = 0;
+      q('rule').textContent = '';
+      const turn = () => {
+        showGame(GAMES[i++ % GAMES.length]);
+        step++;
+        if (step < 12) spin = setTimeout(turn, 50 + step * 12);
+        else land();
+      };
+      turn();
+    }
+    panel.onclick = e => {
+      const l = e.target.closest('[data-level]'), act = e.target.closest('[data-act]')?.dataset.act;
+      if (l) { level = l.dataset.level; if (wheel.classList.contains('landed')) sync(); else panel.querySelectorAll('.game-level').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === level))); }
+      if (act === 'start' && wheel.classList.contains('landed')) return start();
+      if (act === 'quit') return close();
+    };
+    panel.hidden = false;
   }
 
   function start() {
@@ -216,7 +365,7 @@ export function mountMiniGame({onReward, onClose} = {}) {
     };
     tick();
   }
-  function stop() { cancelAnimationFrame(raf); cleanup?.(); cleanup = null; }
+  function stop() { cancelAnimationFrame(raf); clearTimeout(spin); cleanup?.(); cleanup = null; }
 
   function end() {
     const timeLeft = Math.max(0, total - (Date.now() - t0)) / total;
@@ -244,7 +393,7 @@ export function mountMiniGame({onReward, onClose} = {}) {
       ${reward || rewardNote()}
       <button type="button" class="start-btn game-start" data-act="again">もういちど</button>
       <div class="game-result-row">
-        <button type="button" class="game-quit" data-act="menu">ほかの ゲーム</button>
+        <button type="button" class="game-quit" data-act="menu">べつの ゲーム</button>
         <button type="button" class="game-quit" data-act="quit">おわる</button>
       </div>`;
     panel.onclick = e => {
@@ -255,9 +404,38 @@ export function mountMiniGame({onReward, onClose} = {}) {
     panel.querySelector('[data-act="again"]').focus({preventScroll: true});
   }
 
+  // 「やったー！」を おしたのに まだ あそんで いないとき: ゲームに さそう ポップアップ
+  let offerBox = null;
+  function offer(skip) {
+    if (rewarded || !root.hidden) return false;
+    offerBox?.remove();
+    offerBox = document.createElement('div');
+    offerBox.className = 'game-offer';
+    offerBox.setAttribute('role', 'dialog'); offerBox.setAttribute('aria-modal', 'true'); offerBox.setAttribute('aria-labelledby', 'gameOfferTitle');
+    offerBox.innerHTML = `<div class="game-offer-card">
+      <img src="./friend-front.png" width="72" height="72" alt="">
+      <p class="game-panel-title" id="gameOfferTitle">ごほうびの ゲーム しない？</p>
+      <p class="game-panel-sub">ゲームで ほしを あつめると、あたらしい はいけいが ひらくよ！</p>
+      <button type="button" class="start-btn game-start" data-act="play">${svg(STAR_PATH)} あそぶ！</button>
+      <button type="button" class="game-quit" data-act="skip">また こんど</button></div>`;
+    offerBox.onclick = e => {
+      const act = e.target.closest('[data-act]')?.dataset.act;
+      if (act === 'play') { offerBox.remove(); offerBox = null; open(); }
+      else if (act === 'skip' || e.target === offerBox) { offerBox.remove(); offerBox = null; skip(); }
+    };
+    root.parentElement.append(offerBox);
+    offerBox.querySelector('[data-act="play"]').focus({preventScroll: true});
+    return true;
+  }
+
   function open() { root.hidden = false; menu(); }
   function close() { stop(); root.hidden = true; onClose?.(); }
   document.getElementById('gameOpen').onclick = open;
   // ほめる画面を ひらくたびに よぶ(ごほうびを また 1かい もらえるように する)
-  return {close, reset() { rewarded = false; }};
+  return {close() { offerBox?.remove(); offerBox = null; close(); }, offer, reset() { rewarded = false; }};
 }
+const ICON = {
+  peek: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="19" rx="9" ry="3"/><circle cx="12" cy="11" r="6"/></svg>',
+  count: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h3v14H4zM10.5 5h3v14h-3zM17 5h3v14h-3z"/></svg>',
+  odd: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.5"/><circle cx="18" cy="6" r="3.5"/><circle cx="6" cy="18" r="3.5"/><path d="M14.5 14.5h7v7h-7z"/></svg>',
+};
