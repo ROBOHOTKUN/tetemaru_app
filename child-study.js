@@ -154,7 +154,8 @@ function updateSubjects(){
  select.dataset.choices=key;
  $('goal').value=preferredGoal(select.value);
 }
-const demoDurationMs=3000;
+// 勉強モードは「なんぷん」を 5ふんに よせてから はじめ、5ふんを 7びょうで すすめて 自動で おわる(デモでも ふつうでも)
+const FAST_GOAL='5分だけ',demoDurationMs=7000;
 let fastFinishing=null;
 // パスワードで おわる シートを ひらいているあいだは タイマーを 止める(hold.at の時点で 固定)
 let hold=null;
@@ -317,15 +318,16 @@ function stopTime(run,now){
  run.since=null;
 }
 async function start(){
- const subject=$('subject').value,goal=$('goal').value;
  await load();
  if(profile.active){paint();return}
+ await syncGoal.slideTo?.(FAST_GOAL);
+ const subject=$('subject').value,goal=FAST_GOAL;
  await load(v=>{
   if(v.active||!v.paired||!v.nick||(!demo&&!v.pin))return false;
   if(v.quiz?.started){
    suspendQuiz(v.quiz,Date.now());
   }
-  v.active={...startRecord('timer',subject,goal),fast:demo};
+  v.active={...startRecord('timer',subject,goal),fast:true};
  });
  closeSheet();paint();
 }
@@ -345,7 +347,7 @@ async function unlock(){
  if(!id){closeSheet();paint();return}
  const field=demo?'':' inputmode="numeric" pattern="[0-9]{4}" maxlength="4"';
  const help=upperGrade()?'<p>おうちの人のパスワードが自動で入るよ。</p>':'<p>おうちのひとの パスワードが じどうで はいるよ。</p>';
- openSheet('unlock',upperGrade()?'タイマーを終わる':'タイマーを おわる',help+'<form><label>パスワード<input type="password" name="code" autocomplete="off" required'+field+'></label><button type="submit" class="flow-primary">解除して記録する</button>'+closeButton+'</form>');
+ openSheet('unlock',upperGrade()?'タイマーを終わる':'タイマーを おわる',help+'<form><label>パスワード<input type="text" class="pin-field" name="code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" required'+field+'></label><button type="submit" class="flow-primary">解除して記録する</button>'+closeButton+'</form>');
  if(!hold){
   hold={id,at:Date.now()};
   // 記録せずに とじたら、止めていた あいだの 分だけ はじまりを ずらして 続きから はかる

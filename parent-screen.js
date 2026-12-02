@@ -39,7 +39,7 @@ function profileFields(name='',grade=1){
   <label>学年<select name="grade">${years(grade)}</select></label>`;
 }
 function pinField(label,required){
-  return `<label>${label}<input name="code" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" minlength="4" maxlength="4" ${required?'required':''}></label>`;
+  return `<label>${label}<input name="code" type="text" class="pin-field" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" pattern="[0-9]{4}" minlength="4" maxlength="4" ${required?'required':''}></label>`;
 }
 function form(kind,fields,submit){
   return `<form data-parent-form="${kind}" class="flow-content">${fields}<button class="flow-primary" type="submit">${submit}</button></form>`;
@@ -147,7 +147,7 @@ function showDashboard(){
   $('parentSub').textContent=isDemo?'ゆいさん・小学'+getStudyGrade(true)+'年生の学習記録':record.name+'さん・小学'+record.grade+'年生の学習記録';
   $('settingsButton').hidden=isDemo;
   $('demoReset').hidden=!isDemo;
-  days=getDays(isDemo?[]:record.history);
+  days=getDays(isDemo?[]:record.history,isDemo?{}:{grade:record.grade});
   const todayKey=dateAt();
   const today=days.find(day => day.date === todayKey);
   dashboard.querySelector('.daily-panel h2').append('（'+Number(todayKey.slice(5,7))+'月'+Number(todayKey.slice(8))+'日）');

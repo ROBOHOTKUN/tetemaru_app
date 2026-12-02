@@ -148,10 +148,33 @@ function minuteSlider(select) {
   });
   // 指をはなしたときに保存する(動かしているあいだは表示だけ)
   slider.addEventListener('change', () => select.dispatchEvent(new Event('change', {bubbles: true})));
-  return {group, sync(subjectChanged) {
+  // 勉強モードを はじめる前に、つまみを target まで すーっと 動かす(終わると resolve)
+  let sliding = false;
+  function slideTo(target, duration = 900) {
+    settleSubject();
+    const from = Number(slider.value);
+    const preview = () => document.getElementById('goalSummary')?.dispatchEvent(new Event('goal-preview'));
+    const finish = () => { sliding = false; select.selectedIndex = target; slider.step = '1'; slider.value = String(target); show(target); preview(); };
+    if (from === target || reduced.matches) { finish(); return Promise.resolve(); }
+    sliding = true; slider.step = 'any';
+    const t0 = performance.now();
+    return new Promise(resolve => {
+      const frame = now => {
+        const t = Math.min(1, (now - t0) / duration), e = 1 - Math.pow(1 - t, 3);
+        const v = from + (target - from) * e, i = Math.round(v);
+        slider.value = String(v);
+        if (select.selectedIndex !== i) { select.selectedIndex = i; preview(); }
+        show(i); slider.style.setProperty('--fill', (v / last * 100) + '%');
+        if (t < 1) { frameId = requestAnimationFrame(frame); return; }
+        finish(); resolve();
+      };
+      frameId = requestAnimationFrame(frame);
+    });
+  }
+  return {group, slideTo, sync(subjectChanged) {
     const target = Math.max(0, select.selectedIndex);
     slider.disabled = select.disabled;
-    if (destination === target) return;
+    if (sliding || destination === target) return;
     if (subjectChanged && !slider.disabled && !reduced.matches && Number(slider.value) !== target) {
       moveSubject(target);
     } else {
@@ -190,5 +213,6 @@ export function mountGoalPicker(subjectSelect, goalSelect, container) {
   subjectSelect.addEventListener('change', () => requestAnimationFrame(sync));
   goalSelect.addEventListener('change', () => requestAnimationFrame(sync));
   sync();
+  sync.slideTo = value => minutes.slideTo(Math.max(0, [...goalSelect.options].findIndex(o => o.value === value)));
   return sync;
 }
