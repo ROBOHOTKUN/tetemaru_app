@@ -1149,20 +1149,39 @@ img, svg, canvas { -webkit-user-drag: none; }
 /* ---- 4つの まるを さわったときの 演出: おしたと わかる ていどに すこし へこむだけ ---- */
 .stage .satellite.sat-tap { animation: satFloat 4.2s ease-in-out infinite, satTap .22s ease-out; }
 @keyframes satTap { 40% { scale: .94; } }
+#childPhone .stage :is(#affinityMeter,#effortBtn,#heatSat):active {
+  border-color: var(--coral);
+  background-color: var(--accent-tint);
+  box-shadow: inset 0 1px 3px color-mix(in srgb,var(--coral) 18%,transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #childPhone .stage :is(#affinityMeter,#effortBtn,#heatSat):active { scale: .96; }
+  :is(#affinitySheet,#effortSheet)[open], #heatSheet.open .sheet-panel {
+    animation: homeSheetEnter 190ms cubic-bezier(.2,.7,.25,1) both;
+  }
+  :is(#affinitySheet,#effortSheet)[open]::backdrop, #heatSheet.open .sheet-backdrop {
+    animation: homeSheetDim 160ms ease-out;
+  }
+}
+@keyframes homeSheetEnter { from { translate: 0 16px; opacity: .65; } to { translate: 0; opacity: 1; } }
+@keyframes homeSheetDim { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .stage .satellite.sat-tap { animation: none; } }
 
 /* ---- なかよし度の くわしい シート ---- */
-.aff-head { display: flex; align-items: center; gap: 12px; }
-.aff-head img { flex: none; border-radius: 50%; background: var(--accent-tint); }
-.aff-head h2 { margin: 0; font-size: 16px; }
+.aff-head { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px; }
+.aff-head > div { display: grid; justify-items: start; gap: 5px; }
+.aff-head h2 { margin: 0; font-size: 17px; line-height: 1.4; }
 .aff-level { margin: 4px 0 0; display: inline-block; font-size: 13px; font-weight: 900; color: var(--on-action); background: var(--action); padding: 2px 12px; border-radius: 999px; }
 .aff-score { margin: 0 0 0 auto; font-size: 16px; font-weight: 900; color: var(--accent-ink); white-space: nowrap; }
-.aff-score b { font-size: 40px; line-height: 1; }
+.aff-score b { font-size: clamp(32px,9vw,40px); line-height: 1; font-variant-numeric: tabular-nums; }
 .aff-bar { position: relative; height: 14px; border-radius: 999px; background: var(--accent-tint); overflow: hidden; }
 .aff-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #f8b4bf, var(--coral-deep)); transition: width .5s ease; }
 .aff-bar span { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; background: rgba(255,255,255,.85); border-radius: 2px; }
 .aff-next { margin: -4px 0 0; text-align: center; font-size: 13.5px; font-weight: 800; color: var(--muted); }
 .aff-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+@media (max-width: 359px) {
+  .aff-steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 .aff-steps li { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border-radius: 14px; background: var(--bg); text-align: center; }
 .aff-steps svg path { fill: #e9dde1; }
 .aff-steps b { font-size: 11px; font-weight: 900; color: var(--muted); line-height: 1.25; }

@@ -49,9 +49,9 @@ for(const id of ['affinitySheet','effortSheet']){
  const sheet=document.getElementById(id);
  sheet?.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
 }
-// 4つの まるを さわったときの かるい 演出(ぽよん と はずんで、わっかが ひろがる)
+// The hug keeps its spring response. Sheet buttons use their native pressed state.
 document.addEventListener('pointerdown',e=>{
- const sat=e.target.closest('.stage .satellite');
+ const sat=e.target.closest('#hugBtn');
  if(!sat||!e.isPrimary)return;
  sat.classList.remove('sat-tap');void sat.offsetWidth;sat.classList.add('sat-tap');
  clearTimeout(sat._tapTimer);sat._tapTimer=setTimeout(()=>sat.classList.remove('sat-tap'),700);
@@ -171,14 +171,17 @@ heatOff.addEventListener("click", () => {
 renderHeat();
 function openHeatSheet() {
   heatSheet.hidden = false;
-  requestAnimationFrame(() => heatSheet.classList.add("open"));
+  heatSheet.classList.add("open");
   renderHeat();
-  heatSheet.querySelector('[data-heat-mode][aria-pressed="true"]').focus();
+  heatSheet.querySelector('[data-heat-mode][aria-pressed="true"]').focus({preventScroll:true});
 }
+let heatCloseTimer;
 function closeHeatSheet() {
   heatSheet.classList.remove("open");
-  setTimeout(() => { heatSheet.hidden = true; }, 220);
-  heatSat.focus();
+  clearTimeout(heatCloseTimer);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) heatSheet.hidden=true;
+  else heatCloseTimer=setTimeout(() => { if(!heatSheet.classList.contains("open")) heatSheet.hidden = true; }, 220);
+  heatSat.focus({preventScroll:true});
   if (heatOn && heatMode === "auto" && roomTemperature === null) return;
   const t = Number(heat.value);
   setSpeech(!heatOn ? "あたためは おやすみ するね。" : t >= 38 ? "ぽかぽか あったかいよ!" : t <= 35 ? "ほんのり あったかいよ。" : "ひとはだ くらいの あったかさ!");
