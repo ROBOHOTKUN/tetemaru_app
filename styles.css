@@ -948,8 +948,8 @@ plush-pal .model-button span{position:absolute;right:2px;top:2px;color:var(--acc
 .goal-minute-ticks span { position: absolute; top: 0; translate: -50% 0; font-variant-numeric: tabular-nums; }
 
 /* ---- きゅうけいちゅう: ててまるが すやすや休む ---- */
-.lock-overlay { transition: background .6s ease; }
-.lock-overlay.is-resting { background: linear-gradient(180deg, #EEF1FB 0%, #E2E6F6 60%, #D3D9F0 100%); }
+/* 背景は アニメーション しない(とうめいを はさんで うしろの ホームが 一瞬 見えるため) */
+.lock-overlay.is-resting { background: #E2E6F6 linear-gradient(180deg, #EEF1FB 0%, #E2E6F6 60%, #D3D9F0 100%); }
 .lock-overlay.is-resting .lock-title { color: #5E6AAE; }
 .lock-overlay.is-resting .timer { color: #858AA6; }
 .lock-overlay.is-resting .lock-progress-fill { background: #A9B3DE; }
@@ -1417,7 +1417,7 @@ html { scroll-padding-block-end: 84px; }
 #goalSubjects .goal-chip rt { font-size: 8px; letter-spacing: normal; }
 
 /* きゅうけいちゅうは あおい いろ(勉強中の ピンクと ちがう 画面だと すぐ わかるように) */
-#childPhone .lock-overlay.is-resting { background: linear-gradient(180deg, #EEF1FB 0%, #E2E6F6 60%, #D3D9F0 100%); }
+#childPhone .lock-overlay.is-resting { background: #E2E6F6 linear-gradient(180deg, #EEF1FB 0%, #E2E6F6 60%, #D3D9F0 100%); }
 #childPhone .lock-overlay.is-resting .lock-icon-wrap { background: #fff; border-color: #CBD2EE; }
 #childPhone .lock-overlay.is-resting .lock-progress-track { background: rgba(255,255,255,.7); }
 #childPhone .lock-overlay.is-resting #pauseBtn { border-color: #CBD2EE; color: #5E6AAE; }
