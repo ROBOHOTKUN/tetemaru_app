@@ -4,8 +4,8 @@
 // index.html・study-log.html・child.html で共通利用する
 
 const SUBJECT_COLORS = {
-  "算数": "#C9435A",
-  "国語": "#F2707E",
+  "算数": "var(--coral)",
+  "国語": "var(--coral)",
   "英語": "#F6B9A8",
   "理科": "#6FB5C9",
   "社会": "#E8B84B",

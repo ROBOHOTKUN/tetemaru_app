@@ -148,7 +148,9 @@ function showDashboard(){
   $('settingsButton').hidden=isDemo;
   $('demoReset').hidden=!isDemo;
   days=getDays(isDemo?[]:record.history);
-  const today=days.find(day => day.date === dateAt());
+  const todayKey=dateAt();
+  const today=days.find(day => day.date === todayKey);
+  dashboard.querySelector('.daily-panel h2').append('（'+Number(todayKey.slice(5,7))+'月'+Number(todayKey.slice(8))+'日）');
   const stats=dashboard.querySelectorAll('.stat-value');
   stats[0].textContent=minuteText(total(today.sessions));
   stats[1].textContent=today.sessions.length+'回';

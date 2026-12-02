@@ -154,14 +154,17 @@ function updateSubjects(){
  select.dataset.choices=key;
  $('goal').value=preferredGoal(select.value);
 }
-// 勉強モードは「なんぷん」を 5ふんに よせてから はじめ、FAST_SPEED 倍で すすめて 5ふんで 自動で おわる
-const FAST_GOAL='5分だけ',FAST_SECONDS=7,FAST_SPEED=5*60/FAST_SECONDS; // 5ふんを 7びょうで
+const demoDurationMs=3000;
 let fastFinishing=null;
 // パスワードで おわる シートを ひらいているあいだは タイマーを 止める(hold.at の時点で 固定)
 let hold=null;
 function elapsed(run,now=Date.now()){
  if(hold&&hold.id===run.id)now=Math.min(now,hold.at);
- return (run.ms||0)+(run.status==='active'&&Number.isFinite(run.since)?Math.max(0,now-run.since)*(run.fast?FAST_SPEED:1):0);
+ const targetMs=goalMinutes.get(run.goal)*60000;
+ const accelerated=run.fast && targetMs>0;
+ const rate=accelerated?targetMs/demoDurationMs:1;
+ const ms=(run.ms||0)+(run.status==='active'&&Number.isFinite(run.since)?Math.max(0,now-run.since)*rate:0);
+ return accelerated?Math.min(ms,targetMs):ms;
 }
 function progress(){
  const run=profile?.active;
@@ -189,8 +192,7 @@ function showPraise(run){
  miniGame?.reset();
  over.hidden=false;
  for(const selector of ['main','.tabbar','.child-topbar'])document.querySelector(selector).inert=true;
- setTimeout(()=>$('praisePal').playMotion?.('happy'),700);
- setTimeout(()=>{if(!over.hidden)$('praisePal').playMotion?.('happy')},2600);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('praisePal').playMotion?.('happy');
  $('praiseClose').focus({preventScroll:true});
  ui.setSpeech($('praiseTitle').textContent+' '+$('praiseMsg').textContent);
 }
@@ -203,7 +205,8 @@ async function finishFast(id){
  let done=null;
  await load(v=>{
   const run=v.active;if(run?.id!==id)return false;
-  const now=Date.now();stopTime(run,now);run.ms=Math.min(run.ms,(goalMinutes.get(run.goal)||5)*60000);
+  if(run.status!=='active'||elapsed(run)<goalMinutes.get(run.goal)*60000)return false;
+  const now=Date.now();stopTime(run,now);
   run.status='completed';run.endedAt=now;
   if(run.ms>=60000)run.affinityDay=dateAt(new Date(now));
   if(!v.history.some(s=>s.id===id))v.history.push(run);
@@ -314,15 +317,15 @@ function stopTime(run,now){
  run.since=null;
 }
 async function start(){
+ const subject=$('subject').value,goal=$('goal').value;
  await load();
  if(profile.active){paint();return}
- await syncGoal.slideTo?.(FAST_GOAL);
  await load(v=>{
   if(v.active||!v.paired||!v.nick||(!demo&&!v.pin))return false;
   if(v.quiz?.started){
    suspendQuiz(v.quiz,Date.now());
   }
-  v.active={...startRecord('timer',$('subject').value,FAST_GOAL),fast:true};
+  v.active={...startRecord('timer',subject,goal),fast:demo};
  });
  closeSheet();paint();
 }
@@ -520,7 +523,7 @@ async function init(){
  $('startBtn').onclick=transact(start);
  setupName();
  // ゲームの ごほうびの ほしは childPrefs.gameStars に ためて、はいけいの アンロックに つかう
- miniGame=mountMiniGame({onClose:()=>$('praiseClose').focus({preventScroll:true}),
+ miniGame=mountMiniGame({onClose:()=>$('gameOpen').focus({preventScroll:true}),
   onReward:n=>{load(v=>{const child=v.childPrefs??={};child.gameStars=(Number(child.gameStars)||0)+n}).catch(()=>{})}});
  $('praiseClose').onclick=closePraise;$('pauseBtn').onclick=transact(pauseTimer);$('unlockBtn').onclick=transact(unlock);
  body.onclick=e=>{

@@ -8,7 +8,7 @@ export function studyTimeText(milliseconds){
  const h=Math.floor(minutes/60),m=minutes%60;
  return h+(upperGrade()?'時間':'じかん')+(m?m+(upperGrade()?'分':'ふん'):'');
 }
-const SUBJECT_INFO={'算数':['さんすう','#C9435A'],'国語':['こくご','#E85D6F'],'英語':['えいご','#D9785F'],'理科':['りか','#3F97B0'],'社会':['しゃかい','#C98E14'],'そのほか':['そのほか','#8C6BC0']};
+const SUBJECT_INFO={'算数':['さんすう','var(--coral)'],'国語':['こくご','var(--coral)'],'英語':['えいご','#D9785F'],'理科':['りか','#3F97B0'],'社会':['しゃかい','#C98E14'],'そのほか':['そのほか','#8C6BC0']};
 let todaySessions=[];
 // がんばりの まる: きょうの 合計を 出し、おすと くわしい シートを ひらく
 export function showStudyHours(milliseconds,sessions=[]){

@@ -5,6 +5,7 @@ import {getDays, isDemo, journalToday, parentAllowed, clearParentAccess} from '.
 
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'child' ? 'child' : 'parent';
+document.querySelector('.phone').classList.toggle('parent-page', role === 'parent');
 const back = document.getElementById('backToRole');
 back.href = role + '.html' + (isDemo ? '?mode=demo' : '');
 back.setAttribute('aria-label', role === 'child' ? 'こども画面にもどる' : '保護者ホームへ戻る');
@@ -163,7 +164,7 @@ function sessionRow(session,date) {
   const icon = element('span','log-icon');
   const path = Object.hasOwn(iconPaths,session.subject) ? iconPaths[session.subject] : iconPaths['国語'];
   icon.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
-  icon.style.color = SUBJECT_COLORS[session.subject] || '#916273';
+  icon.style.color = SUBJECT_COLORS[session.subject] || 'var(--muted)';
   const content = element('div','log-session-text');
   const title = element('span','log-session-title');
   const name=session.kind==='timer'?'勉強タイマー':session.material;
@@ -214,7 +215,7 @@ function dayCard(day, latest) {
   for (const [subject,time] of bySubject) {
     if (!time || !total) continue;
     const segment=element('div');
-    segment.style.background=SUBJECT_COLORS[subject] || '#916273';
+    segment.style.background=SUBJECT_COLORS[subject] || 'var(--muted)';
     segment.style.width=(100*time/total)+'%';
     bar.append(segment);
   }

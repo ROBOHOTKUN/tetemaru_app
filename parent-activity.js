@@ -185,9 +185,9 @@ export function mountParentActivity(root,days,{detailLink,onChange,today=dateAt(
   <div class="card activity-card">
     <div class="activity-total"><span>学習時間</span><strong id="activityTotal"></strong></div>
     <div class="period-nav">
-      <button type="button" class="subject-close" id="activityPrev" aria-label="前の日">‹</button>
+      <button type="button" class="subject-close" id="activityPrev" aria-label="前の日"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 5-7 7 7 7"/></svg></button>
       <strong id="activityDate" aria-live="polite"></strong>
-      <button type="button" class="subject-close" id="activityNext" aria-label="次の日">›</button>
+      <button type="button" class="subject-close" id="activityNext" aria-label="次の日"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 5 7 7-7 7"/></svg></button>
     </div>
     <div id="activityBody"><dl class="activity-comparison" id="activityComparison"></dl><div id="activityChart"></div>${detailLink ? '<div id="activitySessions"></div>' : ''}</div>
   </div>`;
@@ -215,10 +215,14 @@ export function mountParentActivity(root,days,{detailLink,onChange,today=dateAt(
     selectionMotion.change([$('activityBody')],renderActivity);
   }
   function stepActivity(step){
-    const [first]=periodBounds();
-    const next=new Date(first);
-    if(period==='half-year')next.setMonth(next.getMonth()+5+step*6);
-    else if(period==='month')next.setMonth(next.getMonth()+step);
+    const next=localDay(anchor);
+    if(period==='month'||period==='half-year'){
+      const day=next.getDate();
+      next.setDate(1);
+      next.setMonth(next.getMonth()+step*(period==='half-year'?6:1));
+      const monthEnd=new Date(next.getFullYear(),next.getMonth()+1,0).getDate();
+      next.setDate(Math.min(day,monthEnd));
+    }
     else next.setDate(next.getDate()+step*(period==='week'?7:1));
     anchor=dateAt(next)>today?today:dateAt(next);
   }

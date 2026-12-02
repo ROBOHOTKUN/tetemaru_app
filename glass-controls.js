@@ -15,7 +15,7 @@ class TetemaruGlass extends HTMLElement {
       createGlass(scene, {fit:true, radius, mode:'backdrop', refraction:base ? 14 : 8,
         bezel:.65, blur:1, chroma:0, specular:.38, fallback:'blur(8px) saturate(1.35)'}),
       createGlass(light, {fit:true, radius, clip:true, refraction:base ? 12 : 8,
-        bezel:.55, curvature:3, specular:.68, specularWidth:1.6, chroma:0})
+        bezel:.55, curvature:3, specular:.71, specularWidth:1.6, chroma:0})
     ];
   }
 

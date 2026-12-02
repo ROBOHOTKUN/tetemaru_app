@@ -58,7 +58,7 @@ const catchGame = {
 
 // ---- ゲーム2: ペアさがし(おなじ えの カードを 2まい めくる) ----
 const PAIR_ICONS = [
-  ['#FF6F8A', HEART_PATH], ['#FFC531', STAR_PATH],
+  ['var(--coral)', HEART_PATH], ['#FFC531', STAR_PATH],
   ['#5BB8F5', 'M12 2.5C12 2.5 5 10.4 5 15a7 7 0 0 0 14 0c0-4.6-7-12.5-7-12.5Z'],
   ['#62C46F', 'M12 3 21 20H3Z'], ['#A07BE0', 'M12 2 22 12 12 22 2 12Z'],
   ['#FF9F45', 'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16Z'], ['#4CC9B0', 'M5 5h14v14H5Z'],
@@ -172,7 +172,7 @@ export function mountMiniGame({onReward, onClose} = {}) {
   }
 
   function menu() {
-    stop(); score = 0; field.replaceChildren(); q('bar').style.width = '100%';
+    stop(); score = 0; field.replaceChildren(); q('bar').style.transform = 'scaleX(1)';
     head('ミニゲーム');
     showStats(false);
     panel.className = 'game-panel game-menu';
@@ -210,7 +210,7 @@ export function mountMiniGame({onReward, onClose} = {}) {
     cleanup = game.start(field, level, {add: n => { score = Math.max(0, score + n); q('score').textContent = score; }, finish: end});
     const tick = () => {
       const rest = Math.max(0, total - (Date.now() - t0));
-      q('bar').style.width = (rest / total * 100) + '%';
+      q('bar').style.transform = 'scaleX(' + rest / total + ')';
       if (rest <= 0) return end();
       raf = requestAnimationFrame(tick);
     };

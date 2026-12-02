@@ -127,8 +127,9 @@
 }
 #childPhone :is(.lock-overlay, .praise-overlay) {
   width: var(--app-width); max-width: none;
-  justify-content: safe center; overflow-y: auto;
 }
+#childPhone .lock-overlay { justify-content: safe center; overflow-y: auto; }
+#childPhone .praise-overlay { overflow: clip; }
 #childPhone .lock-overlay:not(.is-resting) { background: var(--bg); }
 #childPhone .lock-overlay .allowed-box { padding: 0; background: transparent; box-shadow: none; }
 #childPhone .allowed-box .allowed-item, #childPhone .unlock-btn {
@@ -138,7 +139,7 @@
 #childPhone .unlock-btn { color: var(--on-action); background: var(--action); border: none; }
 #childPhone .praise-card { border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow-card); }
 @media (max-height: 620px) {
-  #childPhone :is(.lock-overlay,.praise-overlay) { padding-block: 16px; gap: 8px; }
+  #childPhone :is(.lock-overlay,.praise-content) { padding-block: 16px; gap: 8px; }
 }
 @media (max-width: 359px) {
   #childPhone .child-topbar { padding-inline: 12px; gap: 4px; }
