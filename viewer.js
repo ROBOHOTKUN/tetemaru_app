@@ -130,9 +130,27 @@ function poseModel(rig, wave, wink, blink, hug) {
 }
 
 class PlushPal extends HTMLElement{
- async connectedCallback(){
-  this.innerHTML='<button type="button" class="model-button" aria-label="ててまる。左右にスワイプで回転、タップで反応する"><img src="./friend-front.png" alt=""><span aria-live="polite"></span></button>';
+ connectedCallback(){
+  if (this.getClientRects().length) {
+   this.mountModel();
+   return;
+  }
+  // The timer and reward panels are initially hidden. Keep their GPU contexts
+  // unallocated until the panel actually opens.
+  const observer=new IntersectionObserver(entries=>{
+   if (!entries.some(entry=>entry.isIntersecting)) return;
+   observer.disconnect();
+   this.mountModel();
+  });
+  observer.observe(this);
+  this.cleanup=()=>observer.disconnect();
+ }
+ async mountModel(){
+  const portrait=this.querySelector(':scope > img');
+  this.innerHTML='<button type="button" class="model-button" aria-label="ててまる。左右にスワイプで回転、タップで反応する"><img alt=""><span aria-live="polite"></span></button>';
   const button=this.firstElementChild,reply=button.lastElementChild;
+  if(portrait)button.firstElementChild.replaceWith(portrait);
+  else button.firstElementChild.src='./friend-front.png';
   let yaw=0,pitch=0,drag,dragged=false,start=-1,frame=0,renderer,observer,visibility;
   let returnTimer,returnPose=null,arrivalStart=null,spinDir=1;
   const animated=this.hasAttribute('data-motion');
@@ -155,6 +173,10 @@ class PlushPal extends HTMLElement{
    model.traverse(part=>{
      if (part.morphTargetInfluences) rig.push({weights:part.morphTargetInfluences,targets:part.morphTargetDictionary});
    });
+   if (document.documentElement.dataset.tabArrival === 'home') {
+    await renderer.compileAsync(scene,camera);
+    if (!this.isConnected || this.firstElementChild!==button) return;
+   }
    button.prepend(renderer.domElement);
    function stopReturn(){
     clearTimeout(returnTimer);
@@ -282,7 +304,10 @@ class PlushPal extends HTMLElement{
      else{mesh.scale.set(width,height,width);mesh.position.set(shift,lift+height-1-.18,0)}
      pivot.rotation.set(pitch,yaw,tilt,'YXZ'); mesh.rotation.y=waving?0:spin;
      poseModel(rig,wave,Math.max(wink,arrivalWink,reactWink),waving?0:Math.max(blink*(1-arrivalWink),reactBlink),waving?0:hug);
-     if(force || waving || lastPose!==i) renderer.render(scene,camera);
+     if(force || waving || lastPose!==i) {
+      renderer.render(scene,camera);
+      if(lastPose<0)button.classList.add('ready');
+     }
      lastPose=i;
      if(!reduced.matches)frame=requestAnimationFrame(()=>draw(performance.now(),false));
      return;
@@ -325,7 +350,7 @@ class PlushPal extends HTMLElement{
     });
     visibility.observe(this);
    }
-   observer=new ResizeObserver(resize);observer.observe(button);resize();button.classList.add('ready');
+   observer=new ResizeObserver(resize);observer.observe(button);resize();if(!animated)button.classList.add('ready');
    button.onpointerdown=e=>{if(drag || !e.isPrimary || e.button!==0)return;stopReturn();drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,t:performance.now()};dragged=false;button.setPointerCapture(e.pointerId)};
    button.onpointermove=e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;const moved=Math.hypot(dx,dy),quick=performance.now()-drag.t<220;if(moved>(e.pointerType==="touch"?(quick?24:14):8))dragged=true;if(dragged){yaw=drag.yaw+dx*.018;pitch=Math.max(-.55,Math.min(.55,drag.pitch+dy*.012));draw(performance.now())}};
    button.onpointerup=e=>{if(drag?.id!==e.pointerId)return;spinDir=Math.sign(yaw-drag.yaw)||spinDir;drag=null;if(!dragged)respond();returnToFront()};

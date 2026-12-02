@@ -1,5 +1,6 @@
 import {dateAt} from './store.js';
-import {topics, exampleDays, completedDemoSessions} from './demo-topics.js';
+import {completedDemoSessions} from './demo-topics.js';
+import {getStudyGrade} from './curriculum.js';
 
 if(!import.meta.env?.DEV && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
@@ -33,35 +34,76 @@ function makeDay(date) {
   const label = '日月火水木金土'[d.getDay()];
   return {date,label,weekday:label+'曜日',sessions:[],breaks:[]};
 }
-// 発表用デモと同じ、前の日までの学習記録の例。家庭用でも記録に出す。
-function exampleHistory() {
-  const history=exampleDays.map(({id,daysAgo,minutes})=>{
-    const r=topics.find(t=>t.id===id);
-    return {id:'example-'+id,kind:'quiz',date:dayAgo(daysAgo),subject:r.subject,material:r.title,
-      ms:minutes*60000,goal:'まず1問',done:r.options[r.answer],insight:r.explanation,
-      questions:[{text:r.question,hints:[r.hints[0]]}]};
+// One week of sample activities per grade, in addition to real demo sessions.
+// Actual sessions keep the subjects and titles they were saved with.
+const sampleMaterials = [
+  [
+    ['国語','ひらがなで なまえを かこう'], ['算数','いくつと いくつ'],
+    ['生活','あさがおの めを みつけよう'], ['音楽','てびょうしで リズムあそび'],
+    ['図画工作','いろの かさなり'], ['体育','どうぶつの うごき'],
+    ['道徳','あいさつを すると'], ['特別活動','かかりの しごと'],
+  ], [
+    ['国語','お話の じゅんばん'], ['算数','かけ算の 九九'],
+    ['生活','まちたんけんで 見つけたよ'], ['音楽','音の 高さを ききくらべよう'],
+    ['図画工作','紙を おると どんな かたち？'], ['体育','ボールを なげよう'],
+    ['道徳','友だちに つたえたい ありがとう'], ['特別活動','くらすの かかりを 話し合おう'],
+  ], [
+    ['国語','段落ごとに見出しをつけよう'], ['算数','あまりのあるわり算'],
+    ['理科','こん虫の体のつくり'], ['社会','まちの地図と地図記号'],
+    ['外国語活動','好きな色を伝えよう'], ['音楽','リコーダーの音を合わせよう'],
+    ['図画工作','光を通す紙のかざり'], ['体育','ボールをねらって投げよう'],
+    ['道徳','相手の気持ちを考えよう'], ['特別活動','クラスの遊びを話し合おう'],
+    ['総合的な学習の時間','地域の人に聞きたいこと'],
+  ], [
+    ['国語','調べたことを報告する文章'], ['算数','角度の測り方'],
+    ['理科','水の姿と温度'], ['社会','都道府県を地図で探そう'],
+    ['外国語活動','一日の時刻を伝えよう'], ['音楽','旋律の重なりを聴こう'],
+    ['図画工作','木を切って作る形'], ['体育','リレーのバトンパス'],
+    ['道徳','意見が違うとき'], ['特別活動','学級会の議題を考えよう'],
+    ['総合的な学習の時間','町のバリアフリーを調べよう'],
+  ], [
+    ['国語','資料を使って考えを伝えよう'], ['算数','割合と百分率'],
+    ['理科','雲の動きと天気の変化'], ['社会','米作りを支える仕事'],
+    ['外国語','英語で自己紹介しよう'], ['家庭','玉結びと玉留め'],
+    ['音楽','合奏のバランスを聴こう'], ['図画工作','針金の曲線を生かそう'],
+    ['体育','ハードルをリズムよく越えよう'], ['道徳','公正な判断って何だろう'],
+    ['特別活動','委員会の仕事を振り返ろう'], ['総合的な学習の時間','地域の環境調査をまとめよう'],
+  ], [
+    ['国語','筆者の主張と自分の意見'], ['算数','比と比の値'],
+    ['理科','てこの働き'], ['社会','国会の役割'],
+    ['外国語','英語で小学校の思い出を伝えよう'], ['家庭','一食分の献立を考えよう'],
+    ['音楽','曲想に合う歌い方を考えよう'], ['図画工作','遠近を表す風景画'],
+    ['体育','チームで攻め方を考えよう'], ['道徳','自由と責任について考えよう'],
+    ['特別活動','卒業に向けて役割を決めよう'], ['総合的な学習の時間','町の未来を提案しよう'],
+  ],
+];
+
+function demoHistory(grade) {
+  const samples = sampleMaterials[grade - 1].map(([subject, material], index) => {
+    const daysAgo = index % 7;
+    const date = dayAgo(daysAgo);
+    const start = new Date(date+'T16:00:00');
+    start.setMinutes((index < 7 ? 0 : 45) + daysAgo % 3 * 5);
+    const startedAt = start.getTime();
+    const ms = [15,20,10,15,10,20,15][daysAgo] * 60000;
+    const breakMs = index === 7 ? 5 * 60000 : 0;
+    const breakStart = startedAt + 8 * 60000;
+    return {
+      id: `sample-grade-${grade}-${index}`, kind: 'practice', grade,
+      date, subject, material, ms, startedAt, endedAt: startedAt + ms + breakMs,
+      breaks: breakMs ? [{startedAt:breakStart, endedAt:breakStart + breakMs}] : [],
+    };
   });
-  if(typeof WEEK_DETAIL!=='undefined') {
-    WEEK_DETAIL.forEach((d,i)=>{
-      const date=dayAgo(6-i);
-      for(const [j,s] of d.sessions.entries()) {
-        history.push({id:'sample-'+i+'-'+j,date,subject:s.subject,material:s.material,
-          ms:sessionMinutes(s)*60000,goal:s.pages+'ページ',questions:[],next:'',insight:'',done:'',breaks:j===0?d.breaks:[]});
-      }
-    });
-  }
-  return history;
+  return samples.concat(completedDemoSessions());
 }
-function demoHistory() {
-  return exampleHistory().concat(completedDemoSessions());
-}
-export function getDays(history,{weekOnly=false}={}) {
+
+export function getDays(history,{weekOnly=false, grade}={}) {
   const days=new Map();
   for (let i=6;i>=0;i--) {
     const d=dayAgo(i);
     days.set(d,makeDay(d));
   }
-  for (const session of isDemo ? demoHistory() : exampleHistory().concat(history||[])) {
+  for (const session of isDemo ? demoHistory(grade ?? getStudyGrade(true)) : history || []) {
     const date=session.date;
     if (!date || (weekOnly && !days.has(date))) continue;
     if (!days.has(date)) days.set(date,makeDay(date));

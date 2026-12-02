@@ -5,6 +5,8 @@ import {mountChildUI,showStudyHours} from './child-ui.js';
 import {decorateSheet} from './vendor/interaction.js';
 import {waveAffinity} from './affinity.js';
 import {autoUnlock} from './autofill.js';
+import {fitHomeStage} from './fit-screen.js';
+import {getStudyGrade,subjectsForGrade,normalizeSubject,subjectLabel,subjectRuby} from './curriculum.js';
 import {mountGoalPicker} from './goal-picker.js';
 import {mountBackgrounds} from './backgrounds.js';
 import {mountMiniGame} from './minigame.js';
@@ -12,7 +14,22 @@ import {mountMiniGame} from './minigame.js';
 const $=id=>document.getElementById(id);
 const demo=new URLSearchParams(location.search).get('mode')==='demo';
 const demoPrefs='tetemaru.demo.child-prefs';
-const subjects=[['算数','さんすう'],['国語','こくご'],['英語','えいご'],['理科','りか'],['社会','しゃかい'],['そのほか','そのほか']];
+let studyGrade;
+const upperGrade = () => studyGrade >= 4;
+let previousCopyLevel;
+function updateGradeCopy(){
+ const upper=upperGrade();
+ if(previousCopyLevel===upper)return;
+ previousCopyLevel=upper;
+ document.documentElement.dataset.upperGrade=String(upper);
+ for(const node of document.querySelectorAll('[data-upper-copy]')){
+  node.dataset.lowerCopy??=node.textContent;
+  node.textContent=upper?node.dataset.upperCopy:node.dataset.lowerCopy;
+ }
+ for(const [i,option] of Array.from($('goal').options).entries()){
+  option.text=upper?goals[i][2]+'分':goals[i][1];
+ }
+}
 // 5〜60ぷん(5ぷんきざみ)。前から使っている値(5分だけ・10分だけ など)はそのまま残す
 const goals=[['5分だけ','5ふん',5],['10分だけ','10ぷん',10],['15分','15ふん',15],['20分','20ぷん',20],['25分','25ふん',25],['30分','30ぷん',30],
  ['35分','35ふん',35],['40分','40ぷん',40],['45分','45ふん',45],['50分','50ぷん',50],['55分','55ふん',55],['60分','60ぷん',60]];
@@ -109,9 +126,27 @@ function formSubmit(fn){
   transact(()=>fn(new FormData(form)))();
  };
 }
+function matchesLanguage(subject){return ['英語','外国語','外国語活動'].includes(subject)}
+function schoolSubject(value){
+ return normalizeSubject(value,studyGrade);
+}
 function preferredGoal(subject){
- const saved=prefs.goalsBySubject?.[subject];
- return goalMinutes.has(saved)?saved:(subject==='英語'?'20分':'10分だけ');
+ const saved=prefs.goalsBySubject?.[subject]??(matchesLanguage(subject)?prefs.goalsBySubject?.['英語']:null);
+ return goalMinutes.has(saved)?saved:(matchesLanguage(subject)?'20分':'10分だけ');
+}
+function updateSubjects(){
+ const select=$('subject'),active=profile.active?.subject;
+ const options=[...subjectsForGrade(studyGrade),'そのほか'];
+ // A timer started before a grade change keeps its original subject until it ends.
+ if(active&&!options.includes(active))options.push(active);
+ const key=JSON.stringify([studyGrade,active||'',...options]);
+ if(select.dataset.choices===key)return;
+ const prior=profile.history.filter(row=>row.kind!=='quiz').at(-1);
+ const wanted=active||schoolSubject(profile.childPrefs?.subject||prior?.subject||'算数');
+ select.replaceChildren(...options.map(name=>new Option(subjectLabel(name,studyGrade),name)));
+ select.value=options.includes(wanted)?wanted:'算数';
+ select.dataset.choices=key;
+ $('goal').value=preferredGoal(select.value);
 }
 // 勉強モードは「なんぷん」を 5ふんに よせてから はじめ、FAST_SPEED 倍で すすめて 5ふんで 自動で おわる
 const FAST_GOAL='5分だけ',FAST_SECONDS=7,FAST_SPEED=5*60/FAST_SECONDS; // 5ふんを 7びょうで
@@ -125,21 +160,23 @@ function elapsed(run,now=Date.now()){
 function progress(){
  const run=profile?.active;
  if(!run)return;
- const seconds=Math.floor(elapsed(run)/1000);
- $('timer').textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+ const milliseconds=elapsed(run);
+ const seconds=Math.floor(milliseconds/1000);
+ const label=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+ if($('timer').textContent!==label)$('timer').textContent=label;
  const minutes=goalMinutes.get(run.goal);
  $('lockProgressFill').parentElement.hidden=!minutes;
- if(minutes)$('lockProgressFill').style.width=Math.min(100,seconds/(minutes*60)*100)+'%';
+ if(minutes)$('lockProgressFill').style.transform='scaleX('+Math.min(1,milliseconds/(minutes*60000))+')';
  if(run.fast&&minutes&&seconds>=minutes*60&&!fastFinishing)fastFinishing=transact(()=>finishFast(run.id))().finally(()=>{fastFinishing=null});
 }
 // 勉強が おわったら、画面いっぱいの ほめる がめんに きりかえる
 const praiseLines=['ててまるも うれしいよ。','つぎも いっしょに がんばろうね。','すごい しゅうちゅう りょく だったね！','きょうの きみは キラキラ してるよ。'];
 function showPraise(run){
  const over=$('praiseOverlay');
- const kana=new Map(subjects).get(run.subject)||run.subject||'';
+ const subject=run.subject;
  const sec=Math.round((run.ms||0)/1000);
- $('praiseSubject').textContent=kana;$('praiseSubject').hidden=!kana;
- const [num,unit]=sec>=60?[Math.floor(sec/60),'ふん']:[sec,'びょう'];
+ $('praiseSubject').replaceChildren(subjectRuby(subject));$('praiseSubject').hidden=!subject;
+ const [num,unit]=sec>=60?[Math.floor(sec/60),upperGrade()?'分':'ふん']:[sec,upperGrade()?'秒':'びょう'];
  $('praiseMinutes').textContent=num;over.querySelector('.praise-time small').textContent=unit;
  $('praiseTitle').textContent=(profile.nick?profile.nick+'、':'')+'よく がんばったね！';
  $('praiseMsg').textContent=praiseLines[Math.floor(Math.random()*praiseLines.length)];
@@ -154,7 +191,7 @@ function showPraise(run){
 function closePraise(){
  miniGame?.close();bgHold=false;
  $('praiseOverlay').hidden=true;
- if(!paint())ui.setSpeech('がんばった じかんを きろく したよ。',{voice:false});
+ if(!paint())ui.setSpeech(upperGrade()?'頑張った時間を記録したよ。':'がんばった じかんを きろく したよ。',{voice:false});
 }
 async function finishFast(id){
  let done=null;
@@ -169,7 +206,16 @@ async function finishFast(id){
  if(done)bgHold=true;
  paint();if(done)showPraise(done);
 }
+let progressFrame = 0;
+function animateProgress(){
+ progressFrame = 0;
+ if (document.hidden || profile?.active?.status !== 'active') return;
+ progress();
+ progressFrame = requestAnimationFrame(animateProgress);
+}
 function paint(){
+ updateGradeCopy();
+ updateSubjects();
  updateAffinity();
  const run=profile.active,locked=Boolean(run);
  overlay.classList.toggle('hidden',!locked);
@@ -188,16 +234,19 @@ function paint(){
  if(locked){
   $('subject').value=run.subject;
   if(goalMinutes.has(run.goal))$('goal').value=run.goal;
-  $('lockGoalLabel').textContent=[run.subject,run.goal].filter(Boolean).join(' ／ ');
+  $('lockGoalLabel').replaceChildren(subjectRuby(run.subject), run.subject && run.goal ? ' ／ ' : '', run.goal || '');
   const paused=run.status==='paused';
-  document.querySelector('.lock-title').textContent=paused?'きゅうけいちゅう':'勉強モード';
-  document.querySelector('.lock-sub').textContent=paused?'ててまるも すやすや ひとやすみ。':'べんきょうした じかんを はかっています。';
-  $('pauseLabel').textContent=paused?'べんきょうに もどる':'きゅうけい する';
+  document.querySelector('.lock-title').textContent=paused?(upperGrade()?'休憩中':'きゅうけいちゅう'):'勉強モード';
+  document.querySelector('.lock-sub').textContent=paused?(upperGrade()?'ててまるもひと休み。':'ててまるも すやすや ひとやすみ。'):(upperGrade()?'勉強した時間を計っています。':'べんきょうした じかんを はかっています。');
+  $('pauseLabel').textContent=paused?(upperGrade()?'勉強に戻る':'べんきょうに もどる'):(upperGrade()?'休憩する':'きゅうけい する');
   overlay.classList.toggle('is-resting',paused);
   $('lockPal').dataset.resting=String(paused);
   progress();
  }
- ui.setGreeting(profile.nick+'、きょうは なにを やってみる？');
+ if (locked && !progressFrame && run.status==='active' && !document.hidden) {
+  progressFrame=requestAnimationFrame(animateProgress);
+ }
+ ui.setGreeting(profile.nick+(upperGrade()?'、今日は何をやってみる？':'、きょうは なにを やってみる？'));
  // あたらしい はいけいの おしらせは、ほめる画面を とじてから する
  if(newBackground)bgNews=true;
  const announce=bgNews&&!bgHold&&!locked;
@@ -232,7 +281,7 @@ function setupName(){
  $('nameInput').oninput=nameSync;
  for(const chip of document.querySelectorAll('.name-chip'))chip.onclick=()=>{
   const [base]=splitName($('nameInput').value.trim());
-  if(!base){$('nameError').textContent='さきに なまえを いれてね。';$('nameInput').focus();return}
+  if(!base){$('nameError').textContent=upperGrade()?'先に名前を入れてね。':'さきに なまえを いれてね。';$('nameInput').focus();return}
   $('nameInput').value=base+chip.dataset.suffix;nameSync();
  };
  $('nameSheet').querySelectorAll('[data-close]').forEach(el=>el.onclick=closeName);
@@ -240,7 +289,7 @@ function setupName(){
  $('nameForm').onsubmit=transact(async e=>{
   e.preventDefault();
   const nick=$('nameInput').value.trim();
-  if(!nick){$('nameError').textContent='なまえを いれてね。';$('nameInput').focus();return}
+  if(!nick){$('nameError').textContent=upperGrade()?'名前を入れてね。':'なまえを いれてね。';$('nameInput').focus();return}
   await load(v=>{if(v.paired&&v.name)v.nick=nick});
   closeName();paint();
   ui?.setSpeech(nick+'、よろしくね！');
@@ -248,7 +297,7 @@ function setupName(){
 }
 function startRecord(kind,subject,goal,material=''){
  const now=Date.now();
- return {id:newId(),kind,date:dateAt(),startedAt:now,since:now,subject,goal,material,status:'active',ms:0,
+ return {id:newId(),kind,grade:studyGrade,date:dateAt(),startedAt:now,since:now,subject,goal,material,status:'active',ms:0,
   breaks:[],questions:[],done:'',insight:'',next:''};
 }
 function stopTime(run,now){
@@ -265,8 +314,7 @@ async function start(){
  await load(v=>{
   if(v.active||!v.paired||!v.nick||(!demo&&!v.pin))return false;
   if(v.quiz?.started){
-   v.quiz.ms=quizElapsed(v.quiz);v.quiz.started=false;v.quiz.paused=false;
-   const br=v.quiz.breaks?.at(-1);if(br&&!br.endedAt)br.endedAt=Date.now();
+   suspendQuiz(v.quiz,Date.now());
   }
   v.active={...startRecord('timer',$('subject').value,FAST_GOAL),fast:true};
  });
@@ -287,8 +335,8 @@ async function unlock(){
  await load();const id=profile.active?.id;
  if(!id){closeSheet();paint();return}
  const field=demo?'':' inputmode="numeric" pattern="[0-9]{4}" maxlength="4"';
- const help='<p>おうちのひとの パスワードが じどうで はいるよ。</p>';
- openSheet('unlock','タイマーを おわる',help+'<form><label>パスワード<input type="password" name="code" autocomplete="off" required'+field+'></label><button type="submit" class="flow-primary">解除して記録する</button>'+closeButton+'</form>');
+ const help=upperGrade()?'<p>おうちの人のパスワードが自動で入るよ。</p>':'<p>おうちのひとの パスワードが じどうで はいるよ。</p>';
+ openSheet('unlock',upperGrade()?'タイマーを終わる':'タイマーを おわる',help+'<form><label>パスワード<input type="password" name="code" autocomplete="off" required'+field+'></label><button type="submit" class="flow-primary">解除して記録する</button>'+closeButton+'</form>');
  if(!hold){
   hold={id,at:Date.now()};
   // 記録せずに とじたら、止めていた あいだの 分だけ はじまりを ずらして 続きから はかる
@@ -322,8 +370,16 @@ async function unlock(){
  });
  autoUnlock(body.querySelector('form'));
 }
-function quizElapsed(q){
- return (q.ms||0)+(q.started&&!q.paused?Math.max(0,Date.now()-q.since):0);
+function quizElapsed(q,now=Date.now()){
+ return (q.ms||0)+(q.started&&!q.paused?Math.max(0,now-q.since):0);
+}
+function suspendQuiz(q,now){
+ if(!q.started || q.step==='done')return;
+ q.ms=quizElapsed(q,now);
+ q.started=false;
+ q.paused=false;
+ const breaks=q.breaks??=[];
+ if(!breaks.length || breaks.at(-1).endedAt!=null)breaks.push({startedAt:now,endedAt:null});
 }
 function quizButton(key,label,primary=false,iconName=''){
  return '<button type="button" class="flow-'+(primary?'primary':'secondary')+'" data-demo="'+key+'">'+(iconName?icon(iconName):'')+text(label)+'</button>';
@@ -337,16 +393,16 @@ async function pickTopic(){
  const subject=$('subject').value;
  const existing=profile.quiz;
  const topic=topics.find(t=>t.id===existing?.topicId);
- const resume=existing&&existing.step!=='done'&&topic?.subject===subject?quizButton('continue','「'+topic.title+'」のつづき',true):'';
- const choices=topics.filter(t=>t.subject===subject).map(t=>'<button type="button" class="flow-secondary" data-topic="'+text(t.id)+'">'+text(t.title)+'</button>').join('');
- openSheet('topics','どの もんだいに する？','<p>'+text(subject)+' ／ 問題モード</p>'+resume+choices+closeButton);
+ const resume=existing&&existing.step!=='done'&&topic&&schoolSubject(topic.subject)===subject?quizButton('continue','「'+topic.title+'」のつづき',true):'';
+ const choices=topics.filter(t=>schoolSubject(t.subject)===subject).map(t=>'<button type="button" class="flow-secondary" data-topic="'+text(t.id)+'">'+text(t.title)+'</button>').join('');
+ openSheet('topics','どの もんだいに する？','<p>'+subjectRuby(subject).outerHTML+' ／ 問題モード</p>'+resume+(choices||'<p>この きょうかの もんだいは、まだ ないよ。</p>')+closeButton);
 }
 async function beginTopic(id){
- const topic=topics.find(t=>t.id===id&&t.subject===$('subject').value);
+ const topic=topics.find(t=>t.id===id&&schoolSubject(t.subject)===$('subject').value);
  if(!topic)return;
  await load(v=>{
   if(v.active||!v.paired||!v.nick)return false;
-  v.quiz={...startRecord('quiz',topic.subject,'まず1問',topic.title),topicId:id,step:'problem',seenHints:0,hint:0,started:true,paused:false};
+  v.quiz={...startRecord('quiz',$('subject').value,'まず1問',topic.title),topicId:id,step:'problem',seenHints:0,hint:0,started:true,paused:false};
  });
  if(profile.active){closeSheet();paint();return}
  if(profile.quiz?.topicId===id)showQuestion();
@@ -377,7 +433,7 @@ async function quizAction(key){
   if(v.active||!topic||q.id!==id)return false;
   const now=Date.now();
   if(['choose','leave'].includes(key)){
-   q.ms=quizElapsed(q);q.started=false;q.paused=false;const br=q.breaks?.at(-1);if(br&&!br.endedAt)br.endedAt=now;
+   suspendQuiz(q,now);
   }else if(key==='continue'&&q.step!=='done'){
    if(!q.started||q.paused){q.since=now;q.started=true;q.paused=false;const br=q.breaks?.at(-1);if(br&&!br.endedAt)br.endedAt=now}
   }else if(!q.started)return false;
@@ -391,7 +447,7 @@ async function quizAction(key){
    else{
     q.ms=quizElapsed(q);q.started=false;q.step='done';
     if(!v.history.some(s=>s.id===q.id))v.history.push({id:q.id,kind:'quiz',date:dateAt(),affinityDay:dateAt(new Date(now)),startedAt:q.startedAt,endedAt:now,
-     status:'completed',subject:topic.subject,material:topic.title,goal:'まず1問',ms:q.ms,breaks:q.breaks,
+     status:'completed',...(q.grade?{grade:q.grade}:{}),subject:q.subject||topic.subject,material:topic.title,goal:'まず1問',ms:q.ms,breaks:q.breaks,
      questions:[{text:topic.question,hints:topic.hints.slice(0,q.seenHints)}],done:topic.options[topic.answer],insight:topic.explanation,next:''});
    }
   }
@@ -408,6 +464,7 @@ async function refresh(){
  pendingRefresh=false;
  const old=profile.active?.id,quizId=profile.quiz?.id;
  await load();
+ studyGrade=await getStudyGrade(demo);
  await ensureAffinityStart();
  if(profile.active?.id!==old||quizId!==profile.quiz?.id)closeSheet();
  paint();
@@ -418,6 +475,7 @@ async function init(){
   $('demoLabel').hidden=false;
  }else clearParentAccess();
  await load();
+ studyGrade=await getStudyGrade(demo);
  await ensureAffinityStart();
  if(profile.active&&profile.active.status==='active'&&!Number.isFinite(profile.active.since)){
   // Older foreground-only timers already stored accrued milliseconds. Start the
@@ -431,7 +489,6 @@ async function init(){
  }
  ui=mountChildUI(prefs,(key,value)=>{load(v=>{(v.childPrefs??={})[key]=value}).catch(()=>{})});
  syncBackground=mountBackgrounds((key,value)=>{load(v=>{(v.childPrefs??={})[key]=value}).catch(()=>{})});
- subjects.forEach(([v,l])=>$('subject').add(new Option(l,v)));
  goals.forEach(([v,l])=>$('goal').add(new Option(l,v)));
  const prior=profile.history.filter(row=>row.kind!=='quiz').at(-1);
  const subject=prefs.subject||prior?.subject||'算数';
@@ -440,8 +497,7 @@ async function init(){
   const legacyGoal=prefs.goal||(prior?.subject===subject?prior.goal:null);
   if(goalMinutes.has(legacyGoal)&&!(subject==='英語'&&legacyGoal==='10分だけ'))prefs.goalsBySubject[subject]=legacyGoal;
  }
- $('subject').value=profile.active?.subject||subject;
- $('goal').value=preferredGoal($('subject').value);
+ updateSubjects();
  syncGoal=mountGoalPicker($('subject'),$('goal'),$('goalPicker'));
  async function saveChoice(explicitGoal){
   const selected=$('subject').value;
@@ -475,8 +531,6 @@ async function init(){
  paint();
  if(!demo&&profile.paired&&profile.name&&!profile.active&&new URLSearchParams(location.search).get('panel')==='name')nickname();
  if(!profile.active&&profile.quiz?.kind==='quiz'&&profile.quiz.started)showQuestion();
- // はやく すすむ タイマーの 数字が なめらかに かわるよう、毎フレーム更新する
- (function frame(){progress();requestAnimationFrame(frame)})();
  // 画面の描画が止まっている(うらに かくれている など)ときも、おわりの 判定は すすめる
  setInterval(progress,500);
  function refreshAtMidnight(){
@@ -486,11 +540,32 @@ async function init(){
  refreshAtMidnight();
  document.addEventListener('visibilitychange',refresh);
  if(demo)window.addEventListener('storage',refresh);
- else if('BroadcastChannel' in window){
-  channel=new BroadcastChannel('tetemaru-study-refresh');
-  channel.onmessage=refresh;
-  window.addEventListener('pagehide',()=>{channel.close();channel=null},{once:true});
- }
+ else connectChannel();
 }
-window.addEventListener('pageshow',e=>{if(e.persisted){if(!demo)clearParentAccess();location.reload()}});
-init().catch(()=>{$('speech').textContent='きろくを ひらけなかったよ。もういちど ひらいてね。';$('childPhone').classList.remove('is-intro')});
+function connectChannel(){
+ if(channel || !('BroadcastChannel' in window)) return;
+ channel=new BroadcastChannel('tetemaru-study-refresh');
+ channel.onmessage=refresh;
+}
+function screenState(){
+ if(!profile)return null;
+ const {history,...settings}=profile;
+ return JSON.stringify(settings);
+}
+let cachedState;
+window.addEventListener('pagehide',event=>{
+ if(event.persisted) cachedState=screenState();
+ channel?.close();
+ channel=null;
+});
+window.addEventListener('pageshow',async event=>{
+ if(!event.persisted)return;
+ if(!demo){clearParentAccess();connectChannel()}
+ try {
+  await load();
+  studyGrade=await getStudyGrade(demo);
+  if(!cachedState || screenState()!==cachedState){location.reload();return}
+  paint();
+ } catch {location.reload()}
+});
+init().catch(()=>{$('speech').textContent='きろくを ひらけなかったよ。もういちど ひらいてね。';$('childPhone').classList.remove('is-intro')}).finally(fitHomeStage);

@@ -1,0 +1,19 @@
+/* Previously flat surfaces borrow the existing subject/temperature highlight.
+   Set only the image so each surface keeps its color, outline and elevation. */
+@media (forced-colors: none) {
+  body .phone :is(.card:not(.daily-panel .card), .list-item, .daily-panel, .praise-card, .game-panel, .back-btn),
+  #childPhone :is(.goal-card, .satellite, .speech, .praise-card, .game-panel),
+  body :is(.sheet-panel, .flow-sheet),
+  body .phone :is(.switch-link, .pill-btn, .name-badge, .detail-box, .heat-off, .start-btn,
+    .unlock-btn, .bg-choice, .name-chip, .game-pick, .game-level, .math-choice, .log-filter select),
+  body :is(.flow-primary, .flow-secondary, .sheet-close),
+  #childPhone :is(.goal-card .start-btn, .allowed-box .allowed-item, .bg-btn, .voice-fixed,
+    .unlock-btn, .child-topbar > a, .name-badge) {
+    background-image: var(--selection-glass-light);
+  }
+  body :is(.flow-primary, .sheet-close),
+  body .phone :is(.start-btn, .unlock-btn),
+  #childPhone :is(.goal-card .start-btn, .unlock-btn, .sat-accent) {
+    background-image: var(--action-glass-light);
+  }
+}

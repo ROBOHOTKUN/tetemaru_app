@@ -1,7 +1,45 @@
-import('./glass-controls.js');
+// Mark a direct switch between the two tabs before the dock is painted.
+(() => {
+  const source = window.navigation?.activation?.from?.url || document.referrer;
+  if (!source) return;
+  const from = new URL(source);
+  if (from.origin !== location.origin) return;
+  const homes = ['child.html', 'parent.html', 'timer.html', 'sample-parent.html'];
+  const logs = ['study-log.html', 'sample-log.html'];
+  const previous = from.pathname.split('/').pop(), current = location.pathname.split('/').pop();
+  if (homes.includes(previous) && logs.includes(current)) document.documentElement.dataset.tabArrival = 'record';
+  if (logs.includes(previous) && homes.includes(current)) document.documentElement.dataset.tabArrival = 'home';
+})();
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.querySelector('.tabbar:not(.child-tabbar)')) import('./glass-controls.js');
+});
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  if (event.target.closest('.tabbar a[aria-current="page"]')) event.preventDefault();
+  const link = event.target.closest('.tabbar a');
+  if (!link) return;
+  if (link.getAttribute('aria-current') === 'page') { event.preventDefault(); return; }
+
+  // Revisit the adjacent child tab when possible, retaining its DOM and 3D context.
+  const onHome = location.pathname.endsWith('/child.html');
+  const onChildLog = location.pathname.endsWith('/study-log.html') && new URLSearchParams(location.search).get('role') === 'child';
+  const nav = window.navigation;
+  if (!nav || !(onHome || onChildLog)) return;
+  const index = nav.currentEntry.index + (onHome ? 1 : -1);
+  const entry = nav.entries().find(item => item.index === index);
+  if (entry?.url !== link.href) return;
+  event.preventDefault();
+  nav.traverseTo(entry.key).finished.catch(error => {
+    if (error.name !== 'AbortError') location.assign(link.href);
+  });
+});
+window.addEventListener('pageshow', event => {
+  if (!event.persisted || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const dock = document.querySelector('.tabbar .dock-pick');
+  if (!dock) return;
+  const record = dock.parentElement.classList.contains('record-tabbar');
+  dock.animate(record ? [{transform:'translateX(0)'},{transform:'translateX(100%)'}]
+                      : [{transform:'translateX(100%)'},{transform:'translateX(0)'}],
+               {duration:200,easing:'cubic-bezier(.2,.7,.25,1)'});
 });
 // Shared by the module-based screens and the standalone sample pages.
 const selectionMotion = (() => {

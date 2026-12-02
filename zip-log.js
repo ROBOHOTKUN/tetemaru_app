@@ -1,4 +1,5 @@
-import {family} from './store.js';
+import {getStudyGrade, subjectsForGrade, normalizeSubject, subjectLabel, subjectRuby} from './curriculum.js';
+import {dateAt, family} from './store.js';
 import {getDays, isDemo, parentAllowed, clearParentAccess} from './zip-records.js';
 
 const params = new URLSearchParams(location.search);
@@ -9,50 +10,112 @@ back.setAttribute('aria-label', role === 'child' ? 'こども画面にもどる'
 const homeTab = document.getElementById('homeTab');
 homeTab.href = back.href;
 document.getElementById('logTab').href = location.pathname + location.search;
-document.getElementById('logTabLabel').textContent = role === 'child' ? 'きろく' : '学習記録';
 const list = document.getElementById('logList');
 const initialDate = /^#\d{4}-\d{2}-\d{2}$/.test(location.hash) ? location.hash.slice(1) : '';
 const openDates = new Set(initialDate ? [initialDate] : []);
 let rendering = 0;
-let level = 3;
-const levelButtons = document.querySelectorAll('#levelPicker [data-level]');
-const parentPrefsKey='tetemaru.demo.parent-prefs';
-const demoPrefsKey=role==='parent' ? parentPrefsKey : 'tetemaru.demo.child-prefs';
-const familyPrefs=role==='parent'?'preferences':'childPrefs';
-function demoPreferences(key=demoPrefsKey) {
-  try { return JSON.parse(localStorage.getItem(key)) || {}; }
-  catch { return {}; }
+let grade = 3;
+let history = [];
+const childJournal = document.getElementById('childJournal');
+const parentJournal = document.getElementById('parentJournal');
+const picker = document.getElementById('periodPicker');
+const summary = document.getElementById('periodSummary');
+const periodDate = document.getElementById('periodDate');
+const prev = document.getElementById('periodPrev');
+const next = document.getElementById('periodNext');
+let period = params.get('period') === 'month' ? 'month' : 'day';
+let selectedDate = initialDate || dateAt();
+const localDate = value => new Date(value+'T12:00:00');
+if (dateAt(localDate(selectedDate)) !== selectedDate || selectedDate > dateAt()) selectedDate = dateAt();
+const message = document.getElementById('recordMessage');
+const child = role === 'child';
+function wording(kana, kanji) {
+  return child && grade < 4 ? kana : kanji;
 }
+function renderLabels() {
+  const study = grade >= 3 ? '勉強' : '<ruby>勉強<rt>べんきょう</rt></ruby>';
+  const log = grade >= 4 ? '記録' : '<ruby>記録<rt>きろく</rt></ruby>';
+  document.getElementById('pageTitle').innerHTML = child ? study + 'の' + log : '学習記録';
+  document.querySelector('.header-sub').innerHTML = child
+    ? '<span>ててまると' + study + 'した' + wording('<ruby>日<rt>ひ</rt></ruby>', '日') + '</span>' : '日ごとの詳しい記録';
+  document.getElementById('entriesTitle').textContent = wording('日ごとのきろく','日ごとの記録');
+  document.querySelector('.header-sub').hidden = child;
+  document.getElementById('subjectTitle').textContent = wording('きょうかをえらぶ','教科を選ぶ');
+  document.getElementById('logTabLabel').textContent = child ? wording('きろく','記録') : '学習記録';
+  document.querySelector('.weekly-panel h2').textContent = wording('この7日かんのようす','この7日間の様子');
+  back.setAttribute('aria-label',child ? wording('こども画面にもどる','子ども画面に戻る') : '保護者ホームへ戻る');
+}
+const dayFormat = new Intl.DateTimeFormat('ja-JP', {month:'long',day:'numeric',weekday:'short'});
+const monthFormat = new Intl.DateTimeFormat('ja-JP', {year:'numeric',month:'long'});
 
-function showLevel() {
-  for (const button of levelButtons) {
-    const selected = Number(button.dataset.level) === level;
-    button.classList.toggle('active', selected);
-    button.setAttribute('aria-pressed', String(selected));
+function drawPeriod() {
+  for (const button of picker.children) {
+    const active = button.dataset.period === period;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed', String(active));
   }
-  selectionMotion.indicator(document.getElementById('levelPicker'));
-  applyKanjiLevel(level);
-}
-for (const button of levelButtons) {
-  button.addEventListener('click', async () => {
-    const next=Number(button.dataset.level);
-    if (level === next) return;
-    selectionMotion.change([list], () => { level=next; showLevel(); });
-    try {
-      if (isDemo) localStorage.setItem(demoPrefsKey,JSON.stringify({...demoPreferences(),kanjiLevel:next}));
-      else {
-        const state=await family(f=>{
-          if (role==='parent' && !parentAllowed(f)) return false;
-          f[familyPrefs]={...f[familyPrefs],kanjiLevel:next};
-        });
-        if (role==='parent' && !parentAllowed(state)) {await render(); return;}
-      }
-
-    } catch {
-      list.replaceChildren(element('p','log-empty','かんじレベルを保存できませんでした。もう一度画面を開いてください。'));
+  selectionMotion.indicator(picker);
+  const monthly = period === 'month';
+  const key = monthly ? selectedDate.slice(0,7) : selectedDate;
+  const date = localDate(selectedDate);
+  const today = dateAt();
+  const selected = days.filter(day => monthly ? day.date.startsWith(key+'-') : day.date === key);
+  periodDate.textContent = monthly ? monthFormat.format(date) :
+    (selectedDate.slice(0,4) === today.slice(0,4) ? '' : date.getFullYear()+'年') + dayFormat.format(date);
+  prev.setAttribute('aria-label', monthly ? '前の月' : '前の日');
+  next.setAttribute('aria-label', monthly ? '次の月' : '次の日');
+  next.disabled = key >= today.slice(0,key.length);
+  const sessions = selected.flatMap(day => day.sessions);
+  const total = selected.reduce((minutes, day) => minutes + dayTotalMinutes(day),0);
+  const label = element('span','period-label', grade >= 3 ? '勉強した時間' : 'べんきょうした時間');
+  const amount = element('strong','period-total',minLabel(total));
+  summary.replaceChildren(label,amount);
+  if (!sessions.length) {
+    summary.append(element('p','period-note',wording('まだ きろくは ないよ。','まだ記録はありません。')));
+  } else if (monthly) {
+    const count = selected.filter(day => day.sessions.length > 0).length;
+    summary.append(element('p','period-note',count + (grade >= 3 ? '日勉強したよ' : '日 べんきょうしたよ')));
+  } else {
+    const rows = element('ul','period-subjects');
+    for (const [subject,minutes] of bySubject(sessions)) {
+      const row = element('li');
+      row.append(subjectRuby(subject),element('span','',minLabel(minutes)));
+      rows.append(row);
     }
-  });
+    summary.append(rows);
+  }
 }
+
+function updatePeriod() {
+  const url = new URL(location.href);
+  if (period === 'month') url.searchParams.set('period','month');
+  else url.searchParams.delete('period');
+  url.hash = selectedDate === dateAt() ? '' : selectedDate;
+  window.history.replaceState(null,'',url);
+  document.getElementById('logTab').href = url.href;
+  selectionMotion.change([summary],drawPeriod);
+}
+
+picker.addEventListener('click', event => {
+  const selected = event.target.closest('[data-period]')?.dataset.period;
+  if (!selected || period === selected) return;
+  period = selected;
+  updatePeriod();
+});
+function stepPeriod(delta) {
+  const date = localDate(selectedDate);
+  if (period === 'month') {
+    const day = date.getDate();
+    date.setMonth(date.getMonth()+delta,1);
+    const last = new Date(date.getFullYear(),date.getMonth()+1,0).getDate();
+    date.setDate(Math.min(day,last));
+  } else date.setDate(date.getDate()+delta);
+  selectedDate = dateAt(date);
+  if (selectedDate > dateAt()) selectedDate = dateAt();
+  updatePeriod();
+}
+prev.addEventListener('click', () => stepPeriod(-1));
+next.addEventListener('click', () => stepPeriod(1));
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ruby = text => annotateFurigana(escape(text));
@@ -90,16 +153,16 @@ function renderWeek(){
   document.getElementById('barLabels').innerHTML=weekDays.map((d,i)=>`<span class="${i===weekSelected?'selected':''}">${escape(d.label)}</span>`).join('');
   document.getElementById('weekTotal').textContent=minLabel(weekDays.reduce((sum,d)=>sum+dayTotalMinutes(d),0));
   const subjects=[...new Set(weekDays.flatMap(d=>d.sessions.map(s=>s.subject)))];
-  document.getElementById('legend').innerHTML=subjects.map(name=>`<span class="legend-item"><span class="dot" style="background:${subjectColor(name)}"></span>${ruby(name)}</span>`).join('');
+  document.getElementById('legend').innerHTML=subjects.map(name=>`<span class="legend-item"><span class="dot" style="background:${subjectColor(name)}"></span>${subjectRuby(name).outerHTML}</span>`).join('');
   const day=weekDays[weekSelected];
   document.getElementById('detailDate').textContent=day.date.slice(5).replace('-','/')+'（'+day.weekday.replace('曜日','')+'）';
   document.getElementById('detailTotal').textContent=minLabel(dayTotalMinutes(day));
-  const detail=[...bySubject(day.sessions)].map(([subject,m])=>`<div class="detail-row"><span class="dot" style="background:${subjectColor(subject)}"></span><span class="detail-name">${ruby(subject)}</span><span class="detail-min">${minLabel(m)}</span></div>`);
+  const detail=[...bySubject(day.sessions)].map(([subject,m])=>`<div class="detail-row"><span class="dot" style="background:${subjectColor(subject)}"></span><span class="detail-name">${subjectRuby(subject).outerHTML}</span><span class="detail-min">${minLabel(m)}</span></div>`);
   if(day.breaks.length){
     const rest=day.breaks.reduce((sum,b)=>sum+restMinutes(b),0);
     detail.push(`<div class="detail-row"><span class="dot" style="background:var(--rest)"></span><span class="detail-name">${ruby('休憩')}</span><span class="detail-min">${minLabel(rest)}（${day.breaks.length}回）</span></div>`);
   }
-  if(!detail.length)detail.push('<p class="setting-note">この日の学習記録はまだありません。</p>');
+  if(!detail.length)detail.push('<p class="setting-note">'+wording('この日のきろくは まだありません。','この日の記録はまだありません。')+'</p>');
   document.getElementById('detailRows').innerHTML=detail.join('');
 }
 
@@ -143,11 +206,12 @@ function sessionRow(session) {
   const content = element('div','log-session-text');
   const title = element('span','log-session-title');
   const name=session.kind==='timer'?'勉強タイマー':session.material;
-  title.append(annotated([session.subject,name].filter(Boolean).join(' ／ ')));
+  if (session.subject) title.append(subjectRuby(session.subject));
+  if (name) title.append(session.subject ? ' ／ ' : '', annotated(name));
   content.append(title);
   const quiz=session.kind==='quiz'||(isDemo&&!session.kind);
-  detail(content,quiz?'こたえの説明':'気づいたこと',session.insight);
-  if (session.done!==session.insight || !quiz) detail(content,quiz?'えらんだこたえ':'できたこと',session.done);
+  detail(content,quiz?wording('こたえの説明','答えの説明'):'気づいたこと',session.insight);
+  if (session.done!==session.insight || !quiz) detail(content,quiz?wording('えらんだこたえ','選んだ答え'):'できたこと',session.done);
   for (const question of session.questions || []) {
     detail(content,'質問',question.text);
     for (const hint of question.hints || []) detail(content,'ヒント',hint);
@@ -171,11 +235,12 @@ function dayCard(day, latest) {
   head.type='button';
   const text = element('span','log-head-text');
   const date = element('span','log-date',day.date.replaceAll('-','/')+' ('+day.label+')');
-  if (day.date===latest) date.append(element('span','log-date-today','さいしん'));
+  if (day.date===latest) date.append(element('span','log-date-today',wording('さいしん','最新')));
   const meta=element('span','log-meta');
-  meta.append(annotated('学習'),document.createTextNode(' '+day.sessions.length+'件'));
+  if (child) meta.textContent = (grade >= 3 ? '勉強 ' : 'べんきょう ')+day.sessions.length+'回';
+  else meta.append(annotated('学習'),document.createTextNode(' '+day.sessions.length+'件'));
   const breaks=day.breaks || [];
-  if (breaks.length || (day.sessions.length && day.sessions.every(s=>Array.isArray(s.breaks)))) {
+  if (breaks.length || (!child && day.sessions.length && day.sessions.every(s=>Array.isArray(s.breaks)))) {
     meta.append(document.createTextNode('・'),annotated('休憩'),document.createTextNode(' '+breaks.length+'回'));
   }
   text.append(date,meta);
@@ -197,30 +262,34 @@ function dayCard(day, latest) {
   const panel=element('div','accordion-panel');
   panel.id='records-'+day.date;
   head.setAttribute('aria-controls',panel.id);
-  const body=element('div','log-body');
-  for (const s of day.sessions) body.append(sessionRow(s));
-  if (breaks.length) {
-    const block=element('div','log-breaks');
-    const clock=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit'});
-    for (const rest of breaks) {
-      const from=rest.startedAt,to=rest.endedAt;
-      let start=rest.start,end=rest.end,minutes=rest.minutes;
-      if (Number.isFinite(from) && Number.isFinite(to) && to>=from) {
-        start=clock.format(from);end=clock.format(to);minutes=(to-from)/60000;
+  function buildDetails() {
+    const body=element('div','log-body');
+    for (const s of day.sessions) body.append(sessionRow(s));
+    if (breaks.length) {
+      const block=element('div','log-breaks');
+      const clock=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit'});
+      for (const rest of breaks) {
+        const from=rest.startedAt,to=rest.endedAt;
+        let start=rest.start,end=rest.end,minutes=rest.minutes;
+        if (Number.isFinite(from) && Number.isFinite(to) && to>=from) {
+          start=clock.format(from);end=clock.format(to);minutes=(to-from)/60000;
+        }
+        if (!start || !end || !Number.isFinite(minutes)) continue;
+        const row=element('div','log-break');
+        const name=element('span','log-break-name');
+        name.append(annotated('休憩'));
+        if(rest.reason) name.append(document.createTextNode('　'+rest.reason));
+        row.append(name,element('span','log-break-time',start+'〜'+end+' ('+minLabel(minutes)+')'));
+        block.append(row);
       }
-      if (!start || !end || !Number.isFinite(minutes)) continue;
-      const row=element('div','log-break');
-      const name=element('span','log-break-name');
-      name.append(annotated('休憩'));
-      if(rest.reason) name.append(document.createTextNode('　'+rest.reason));
-      row.append(name,element('span','log-break-time',start+'〜'+end+' ('+minLabel(minutes)+')'));
-      block.append(row);
+      body.append(block);
     }
-    body.append(block);
+    if (!day.sessions.length) body.append(element('p','log-empty','この日の記録はまだありません。'));
+    panel.append(body);
+    applyKanjiLevel(grade,body);
   }
-  if (!day.sessions.length) body.append(element('p','log-empty','この日の記録はまだありません。'));
-  panel.append(body);
   function toggle(open, animate = true) {
+    if (open && !panel.firstChild) buildDetails();
     card.classList.toggle('is-open',open);
     head.setAttribute('aria-expanded',String(open));
     selectionMotion.disclose(panel, open, animate);
@@ -232,34 +301,99 @@ function dayCard(day, latest) {
   return card;
 }
 
-const filter=document.getElementById('materialFilter');
-const filterRow=document.getElementById('filterRow');
-let material='', days=[], focusFilter=params.get('view')==='materials';
+const filter = document.getElementById('subjectFilter');
+const sheet = document.getElementById('subjectSheet');
+const options = document.getElementById('subjectOptions');
+const otherRecords = '__archived_subjects__';
+let subject = '', days = [], focusFilter = params.get('view') === 'materials';
+
+function choiceLabel(value) {
+  if (!value) return wording('ぜんぶのきょうか','全ての教科');
+  if (value === otherRecords) return wording('ほかのきろく','他の記録');
+  return subjectLabel(value, grade);
+}
+function choiceContent(key) {
+  return key && key !== otherRecords ? subjectRuby(key) : choiceLabel(key);
+}
+function matchesSubject(session, curriculum) {
+  const key = normalizeSubject(session.subject, grade);
+  return subject === otherRecords ? !curriculum.includes(key) : key === subject;
+}
+function drawChoices() {
+  const curriculum = subjectsForGrade(grade);
+  const keys = ['', ...curriculum];
+  if (days.some(day => day.sessions.some(row => !curriculum.includes(normalizeSubject(row.subject, grade))))) keys.push(otherRecords);
+  if (!keys.includes(subject)) subject = '';
+  options.replaceChildren(...keys.map(key => {
+    const button = element('button','subject-choice');
+    button.append(choiceContent(key));
+    button.type = 'button';
+    button.dataset.subject = key;
+    button.setAttribute('aria-pressed',String(key === subject));
+    return button;
+  }));
+  document.getElementById('filterLabel').replaceChildren(choiceContent(subject));
+  filter.setAttribute('aria-label', (wording('きょうかをえらぶ、','教科を選ぶ、')) + choiceLabel(subject));
+}
+filter.addEventListener('click', () => {
+  sheet.showModal();
+  options.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+});
+document.getElementById('closeSubjects').addEventListener('click', () => sheet.close());
+sheet.addEventListener('click', event => {
+  if (event.target !== sheet) return;
+  const bounds = sheet.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) sheet.close();
+});
+options.addEventListener('click', event => {
+  const button = event.target.closest('button[data-subject]');
+  if (!button) return;
+  sheet.close();
+  if (subject === button.dataset.subject) return;
+  subject = button.dataset.subject;
+  drawChoices();
+  selectionMotion.change([list], drawCards);
+});
 function drawCards() {
-  const subset=material?days.map(day=>{
-    const sessions=day.sessions.filter(s=>s.material===material);
-    return {...day,sessions,breaks:sessions.flatMap(s=>s.breaks||[])};
-  }):days;
-  const visible=subset.filter(d=>d.sessions.length || (!material && d.date===initialDate));
+  const curriculum = subjectsForGrade(grade);
+  const subset = subject ? days.map(day => {
+    const sessions = day.sessions.filter(row => matchesSubject(row, curriculum));
+    return {...day,sessions,breaks:sessions.flatMap(row => row.breaks || [])};
+  }) : days;
+  const visible = subset.filter(d => d.sessions.length || (!subject && d.date === initialDate));
   const latest=subset.filter(d=>d.sessions.length).at(-1)?.date;
   if (visible.length) list.replaceChildren(...visible.slice().reverse().map(d=>dayCard(d,latest)));
   else {
     const empty=element('div','card');
-    empty.append(element('p','log-empty','まだ学習記録はありません。'));
-    const link=element('a','more-link',role==='parent'?'保護者ホームへ戻る':'おべんきょうの画面へ');
+    const notice=element('p','log-empty');
+    if (subject) notice.append(choiceContent(subject),'の');
+    notice.append(wording('きろくは まだありません。','記録はまだありません。'));
+    empty.append(notice);
+    const link=element('a','more-link',role==='parent'?'保護者ホームへ戻る':wording('おべんきょうの画面へ','勉強の画面へ'));
     link.href=back.href;
     empty.append(link);list.replaceChildren(empty);
   }
-  showLevel();
+  applyKanjiLevel(grade);
 }
-filter.addEventListener('change',()=>{
-  selectionMotion.change([list], () => { material=filter.value; drawCards(); });
-});
+function refresh() {
+  days = getDays(history, {grade});
+  renderLabels();
+  childJournal.hidden = !child;
+  parentJournal.hidden = child;
+  if (child) {
+    drawPeriod();
+    return;
+  }
+  weekDays = getDays(history, {grade, weekOnly:true});
+  drawChoices();
+  renderWeek();
+  drawCards();
+}
 
 async function render() {
   const request=++rendering;
   try {
-    let history=[];
+    let saved=[];
     if (!isDemo) {
       const f=await family();
       if (request!==rendering) return;
@@ -268,30 +402,35 @@ async function render() {
         return;
       }
       if (role==='child') clearParentAccess();
-      history=f.history;
-      level=Number(f[familyPrefs]?.kanjiLevel ?? f.preferences?.kanjiLevel)||3;
+      saved=f.history;
     }
-    else level=Number(demoPreferences().kanjiLevel ?? demoPreferences(parentPrefsKey).kanjiLevel)||3;
-    if (isDemo) document.getElementById('pageTitle').innerHTML=annotateFurigana('発表用デモの学習記録');
-    else document.getElementById('pageTitle').innerHTML=annotateFurigana('学習記録');
-    days=getDays(history);
-    weekDays=getDays(history,{weekOnly:true});
-    weekSelected=weekDays.length-1;
-    renderWeek();
-    const names=[...new Set(days.flatMap(d=>d.sessions.map(s=>s.material)).filter(Boolean))];
-    filter.replaceChildren(new Option('すべての教材',''),...names.map(n=>new Option(n,n)));
-    filterRow.hidden=names.length===0;
-    material=names.includes(material)?material:'';
-    filter.value=material;
-    drawCards();
-    if(focusFilter && names.length){filter.focus();focusFilter=false}
+    const stored = await getStudyGrade(isDemo);
+    if (request !== rendering) return;
+    grade = stored;
+    history = saved;
+    weekSelected=6;
+    refresh();
+    message.textContent='';
+    if (child) return;
+    filter.disabled=false;
+    if(focusFilter){filter.focus();focusFilter=false}
     else if (initialDate) document.getElementById('day-'+initialDate)?.scrollIntoView({block:'nearest'});
   } catch {
-    if (request===rendering) list.replaceChildren(element('p','log-empty','記録を読み込めませんでした。もう一度画面を開いてください。'));
+    if (request===rendering) message.textContent='記録を読み込めませんでした。もう一度画面を開いてください。';
   }
 }
 
-function conceal(){++rendering; days=[]; filter.replaceChildren(); filterRow.hidden=true; list.replaceChildren()}
+function conceal(){
+  ++rendering;
+  history=[]; days=[]; weekDays=[];
+  childJournal.hidden=true; parentJournal.hidden=true;
+  summary.replaceChildren();
+  if (sheet.open) sheet.close();
+  filter.disabled=true;
+  options.replaceChildren();
+  list.replaceChildren();
+  for (const id of ['bars','barLabels','weekTotal','legend','detailDate','detailTotal','detailRows']) document.getElementById(id).replaceChildren();
+}
 window.addEventListener('pagehide',conceal);
 window.addEventListener('pageshow',e=>{if(e.persisted) render()});
 document.addEventListener('visibilitychange',()=>{

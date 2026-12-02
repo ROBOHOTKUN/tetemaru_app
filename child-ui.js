@@ -1,10 +1,12 @@
+import {subjectRuby} from './curriculum.js';
+const upperGrade = () => document.documentElement.dataset.upperGrade === 'true';
 // The interactive controls and heart gauge use the ZIP child screen's behavior.
 // 勉強した じかんを「25ふん」「1じかん20ふん」の かたちに する
 export function studyTimeText(milliseconds){
  const minutes=Math.floor(Math.max(0,milliseconds||0)/60000);
- if(minutes<60)return minutes+'ふん';
+ if(minutes<60)return minutes+(upperGrade()?'分':'ふん');
  const h=Math.floor(minutes/60),m=minutes%60;
- return h+'じかん'+(m?m+'ふん':'');
+ return h+(upperGrade()?'時間':'じかん')+(m?m+(upperGrade()?'分':'ふん'):'');
 }
 const SUBJECT_INFO={'算数':['さんすう','#C9435A'],'国語':['こくご','#E85D6F'],'英語':['えいご','#D9785F'],'理科':['りか','#3F97B0'],'社会':['しゃかい','#C98E14'],'そのほか':['そのほか','#8C6BC0']};
 let todaySessions=[];
@@ -16,7 +18,7 @@ export function showStudyHours(milliseconds,sessions=[]){
  const minutes=Math.floor(Math.max(0,milliseconds||0)/60000);
  if(minutes>=60){
   const h=Math.floor(minutes/60),m=minutes%60;
-  value.innerHTML='<span class="sat-hm">'+h+'じかん'+(m?'<br>'+m+'ふん':'')+'</span>';
+  value.innerHTML='<span class="sat-hm">'+h+(upperGrade()?'時間':'じかん')+(m?'<br>'+m+(upperGrade()?'分':'ふん'):'')+'</span>';
  }else value.textContent=text;
  tile.setAttribute('aria-label','がんばり '+text+'、くわしく みる');
  const sheet=document.getElementById('effortSheet');
@@ -26,18 +28,18 @@ export function showStudyHours(milliseconds,sessions=[]){
 function renderEffort(total){
  document.getElementById('effortTotal').textContent=studyTimeText(total);
  const count=todaySessions.length;
- document.getElementById('effortCount').textContent=count?count+'かい べんきょう したよ':'まだ べんきょう していないよ';
+ document.getElementById('effortCount').textContent=upperGrade()?(count?count+'回勉強したよ':'まだ勉強していないよ'):(count?count+'かい べんきょう したよ':'まだ べんきょう していないよ');
  const bySubject=new Map();
  for(const s of todaySessions){const k=s.subject||'そのほか';const e=bySubject.get(k)||{ms:0,n:0};e.ms+=Number(s.ms)||0;e.n++;bySubject.set(k,e)}
  const max=Math.max(1,...[...bySubject.values()].map(e=>e.ms));
  const list=document.getElementById('effortList');
  list.replaceChildren(...[...bySubject].sort((a,b)=>b[1].ms-a[1].ms).map(([k,e])=>{
-  const [name,color]=SUBJECT_INFO[k]||[k,'#8C6BC0'];
+  const [,color]=SUBJECT_INFO[k]||[k,'#8C6BC0'];
   const li=document.createElement('li');
   li.style.setProperty('--c',color);
   li.innerHTML='<span class="effort-name"></span><span class="effort-bar"><i style="width:'+Math.max(6,e.ms/max*100)+'%"></i></span><span class="effort-min"></span>';
-  li.querySelector('.effort-name').textContent=name;
-  li.querySelector('.effort-min').textContent=studyTimeText(e.ms)+'・'+e.n+'かい';
+  li.querySelector('.effort-name').replaceChildren(subjectRuby(k));
+  li.querySelector('.effort-min').textContent=studyTimeText(e.ms)+'・'+e.n+(upperGrade()?'回':'かい');
   return li;
  }));
  list.hidden=!bySubject.size;

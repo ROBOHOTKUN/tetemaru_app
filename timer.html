@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFF0EA">
+<meta name="theme-color" content="#FFF7F3">
 <title>ててまる こども画面</title>
 <link rel="stylesheet" href="styles.css">
 <script src="selection-motion.js"></script>
 <script src="data.js"></script><script src="trial-data.js"></script>
 <script src="voice.js"></script>
 <script type="module" src="./viewer.js"></script>
+<link rel="stylesheet" href="glass-theme.css">
 </head>
 <body>
 <div class="phone child-bg is-intro" id="childPhone">
 
-  <div class="child-topbar intro-item"><a class="pill-btn" href="trial.html">いりぐち</a> <span class="quick-mode-label">おためしタイマー</span>
+  <div class="child-topbar intro-item"><a class="pill-btn" href="trial.html?mode=sample"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg>ホームに戻る</a> <span class="quick-mode-label">おためしタイマー</span>
     <button class="pill-btn pressable" id="voiceToggle" aria-pressed="true" aria-label="ててまるの声のON/OFF">
       <span class="voice-on">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="4 9 9 9 13 5 13 19 9 15 4 15" fill="currentColor" stroke="none"/><path d="M16 8a5 5 0 0 1 0 8"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
