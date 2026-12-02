@@ -6,7 +6,7 @@ import {decorateSheet} from './vendor/interaction.js';
 import {waveAffinity} from './affinity.js';
 import {autoUnlock} from './autofill.js';
 import {fitHomeStage} from './fit-screen.js';
-import {getStudyGrade,subjectsForGrade,normalizeSubject,subjectLabel,subjectRuby} from './curriculum.js';
+import {getStudyGrade,normalizeSubject,subjectLabel,subjectRuby} from './curriculum.js';
 import {mountGoalPicker} from './goal-picker.js';
 import {mountBackgrounds} from './backgrounds.js';
 import {mountMiniGame} from './minigame.js';
@@ -128,23 +128,29 @@ function formSubmit(fn){
 }
 function matchesLanguage(subject){return ['英語','外国語','外国語活動'].includes(subject)}
 function schoolSubject(value){
- return normalizeSubject(value,studyGrade);
+ const normalized=normalizeSubject(value,studyGrade);
+ return matchesLanguage(normalized)?'英語':normalized;
 }
 function preferredGoal(subject){
- const saved=prefs.goalsBySubject?.[subject]??(matchesLanguage(subject)?prefs.goalsBySubject?.['英語']:null);
+ const saved=prefs.goalsBySubject?.[subject]??(matchesLanguage(subject)?prefs.goalsBySubject?.[normalizeSubject('英語',studyGrade)]:null);
  return goalMinutes.has(saved)?saved:(matchesLanguage(subject)?'20分':'10分だけ');
 }
 function updateSubjects(){
  const select=$('subject'),active=profile.active?.subject;
- const options=[...subjectsForGrade(studyGrade),'そのほか'];
+ const options=['国語','算数',...(studyGrade<3?['生活']:['社会','理科']),'英語','そのほか'];
+ if(studyGrade<3)options.push('体育');
  // A timer started before a grade change keeps its original subject until it ends.
- if(active&&!options.includes(active))options.push(active);
  const key=JSON.stringify([studyGrade,active||'',...options]);
  if(select.dataset.choices===key)return;
  const prior=profile.history.filter(row=>row.kind!=='quiz').at(-1);
  const wanted=active||schoolSubject(profile.childPrefs?.subject||prior?.subject||'算数');
  select.replaceChildren(...options.map(name=>new Option(subjectLabel(name,studyGrade),name)));
- select.value=options.includes(wanted)?wanted:'算数';
+ if(active&&!options.includes(active)){
+  const running=new Option(subjectLabel(active,studyGrade),active);
+  running.hidden=true;
+  select.add(running);
+ }
+ select.value=active||(options.includes(wanted)?wanted:'算数');
  select.dataset.choices=key;
  $('goal').value=preferredGoal(select.value);
 }

@@ -30,14 +30,10 @@ const icon = value => `<svg class="goal-chip-icon" viewBox="0 0 24 24" width="24
 function chipGroup(select, {label, className, withIcon}, sync) {
   const group = document.createElement('div');
   group.className = 'goal-pick ' + className;
-  group.innerHTML = `<div class="goal-pick-head"><span class="goal-pick-label">${label}</span><button class="subject-expand" type="button" aria-controls="goalSubjects" aria-expanded="false">すべて見る</button></div><div id="goalSubjects" class="goal-chips" role="radiogroup"></div>`;
-  const list = group.lastElementChild, more = group.querySelector('.subject-expand');
+  group.innerHTML = `<div class="goal-pick-head"><span class="goal-pick-label">${label}</span></div><div id="goalSubjects" class="goal-chips" role="radiogroup"></div>`;
+  const list = group.lastElementChild;
   list.setAttribute('aria-label', label);
-  let firstOption, expanded = false;
-  more.addEventListener('click', () => {
-    expanded = !expanded;
-    sync();
-  });
+  let firstOption;
   function makeChip(option) {
     const chip = document.createElement('button');
     chip.type = 'button';
@@ -62,29 +58,19 @@ function chipGroup(select, {label, className, withIcon}, sync) {
   function updateChips() {
     if (firstOption !== select.options[0]) {
       firstOption = select.options[0];
-      expanded = false;
-      list.replaceChildren(...Array.from(select.options, makeChip));
+      list.replaceChildren(...Array.from(select.options).filter(option=>!option.hidden).map(makeChip));
     }
-    const limit = 6;
-    const selectedOutside = select.selectedIndex >= limit;
-    for (const [i, chip] of [...list.children].entries()) {
-      chip.hidden = !expanded && i !== select.selectedIndex && i >= limit - Number(selectedOutside);
-    }
-    more.hidden = select.options.length <= limit;
-    more.disabled = select.disabled;
-    more.setAttribute('aria-expanded', String(expanded));
     const upper=document.documentElement.dataset.upperGrade==='true';
     group.querySelector('.goal-pick-label').textContent=upper?'教科':label;
     list.setAttribute('aria-label',upper?'教科':label);
-    more.textContent = expanded ? (upper?'閉じる':'とじる') : 'すべて見る';
   }
   // 矢印キーで選び直せるようにする(radiogroup の決まりごと)
   list.addEventListener('keydown', e => {
     const keys = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1};
     if (!keys[e.key] || select.disabled) return;
     e.preventDefault();
-    const chips = [...list.children].filter(chip => !chip.hidden);
-    const i = chips.findIndex(c => c.dataset.value === select.value);
+    const chips = [...list.children];
+    const i = chips.indexOf(e.target.closest('.goal-chip'));
     const next = chips[(i + keys[e.key] + chips.length) % chips.length];
     next.click();
     next.focus();

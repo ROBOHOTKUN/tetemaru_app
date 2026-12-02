@@ -1382,18 +1382,11 @@ html { scroll-padding-block-end: 84px; }
 .praise-title { color: var(--accent-ink); text-shadow: none; }
 .praise-card { background: var(--paper); box-shadow: var(--shadow-card); border: 1px solid var(--line); }
 
-#childPhone .subject-expand {
-  min-height: 32px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px;
-  color: var(--accent-ink); font: inherit; font-size: 12px; font-weight: 750; cursor: pointer;
-  background: var(--selection-glass-light), var(--paper);
-}
-#childPhone .subject-expand:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 #childPhone .goal-card .goal-pick-subject .goal-chip { min-width: 0; white-space: normal; line-height: 1.2; }
 #childPhone .goal-card .goal-pick-subject .goal-chip[aria-checked="false"] {
   background: var(--selection-glass-light), var(--paper);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.92);
 }
-#childPhone .goal-chip[hidden], #childPhone .subject-expand[hidden] { display: none; }
 
 #childPhone #goalSubjects .goal-chip { flex-direction: column; gap: 3px; }
 #goalSubjects .goal-chip ruby { white-space: nowrap; }
