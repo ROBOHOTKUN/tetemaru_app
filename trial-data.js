@@ -31,9 +31,11 @@ function finishRun(run) {
   localStorage.removeItem(prefix+'active'); return true;
 }
 const clockLabel = date => date.toTimeString().slice(0,5);
+let trialTodayKey;
 function loadTrialWeek() {
   const anchorKey = readTrial('anchor') || dayKey(today);
   writeTrial('anchor', anchorKey);
+  trialTodayKey = anchorKey;
   const anchor = new Date(anchorKey+'T12:00:00');
   const dates = new Map();
   WEEK_DETAIL.forEach((day,i) => dates.set(day.date,dayKey(offsetDay(anchor,i-6))));
@@ -49,7 +51,7 @@ function loadTrialWeek() {
     day.sessions=source.sessions.map(s=>({...s,ms:sessionMinutes(s)*60000}));
     day.breaks=source.breaks;
   }
-  const days=Array.from({length:7},(_,i)=>getDay(offsetDay(today,i-6)));
+  const days=Array.from({length:8},(_,i)=>getDay(offsetDay(today,i-6)));
   for (const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix+'session.')).sort()) {
     const r=readRun(key.slice(prefix.length));
     if (!r || !Number.isFinite(r.end) || r.end<r.start) continue;

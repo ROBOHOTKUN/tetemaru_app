@@ -145,7 +145,7 @@
 
 <script type="module">
 import {mountParentActivity} from "./parent-activity.js";
-const currentDay=WEEK_DETAIL.at(-1);
+const currentDay=WEEK_DETAIL.find(d=>d.date===trialTodayKey)||WEEK_DETAIL.at(-1);
 const values=document.querySelectorAll('.stat-value');
 values[0].textContent=minLabel(dayTotalMinutes(currentDay));
 values[1].textContent=currentDay.sessions.length+'回';

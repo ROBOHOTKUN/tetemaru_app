@@ -288,7 +288,7 @@ function scheduleMidnight(){
 updateAffinity();
 scheduleMidnight();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateAffinity();});
-let effortMs=WEEK_DETAIL.at(-1).sessions.reduce((sum,s)=>sum+sessionMinutes(s)*60000,0);
+let effortMs=(WEEK_DETAIL.find(d=>d.date===trialTodayKey)||WEEK_DETAIL.at(-1)).sessions.reduce((sum,s)=>sum+sessionMinutes(s)*60000,0);
 tetemaru.addEventListener('pal-reveal',()=>{
  if(!readRun('active'))setSpeech('やあ！いっしょに がんばろう！');
 },{once:true});
