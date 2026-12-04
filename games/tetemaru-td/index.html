@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#FFF7F3">
+  <title>ててまる まもって！</title>
+  <link rel="icon" type="image/png" href="../../friend-front.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Top HUD Bar (~46px) -->
+    <header class="top-hud">
+      <div class="hud-metrics">
+        <span class="hud-pill hud-wave" id="hudWave">Wave 0/6</span>
+        <span class="hud-pill hud-coins" id="hudCoins">💰 240</span>
+        <span class="hud-pill hud-hp" id="hudHp">♥ 10</span>
+      </div>
+      <div class="hud-controls">
+        <button type="button" class="hud-btn hud-speed" id="speedBtn" aria-label="スピード切り替え" aria-pressed="false">1x</button>
+        <button type="button" class="hud-btn" id="pauseBtn" aria-label="ポーズ">⏸</button>
+        <button type="button" class="hud-btn" id="soundBtn" aria-label="おとをオフにする" aria-pressed="false">🔊</button>
+        <button type="button" class="hud-btn hud-help" id="helpBtn" aria-label="あそびかた">?</button>
+      </div>
+    </header>
+
+    <!-- 2. Compact Stage Info Strip -->
+    <div class="stage-strip" id="stageStrip">
+      <span class="strip-theme" id="stripTheme">🌸 ぽかぽか草原</span>
+      <span class="strip-seed" id="stripSeed">#00000</span>
+      <span class="strip-mod" id="stripModifier">✨ 準備中</span>
+      <span class="strip-timer" id="stripTimer">⏱ 3:00</span>
+    </div>
+
+    <!-- 3. Full-Height Flex Canvas Stage -->
+    <main class="stage-card">
+      <div class="stage-wrap">
+        <canvas class="game-canvas" id="tdCanvas" aria-label="ててまる まもって！ ゲーム画面"></canvas>
+
+        <!-- Floating Onboarding Guidance Banner -->
+        <div class="guide-banner" id="guideBanner" hidden>
+          <div class="guide-pill">
+            <span class="guide-text" id="guideText">① 光るマスをタップして タワーをおく場所をえらぼう！</span>
+            <button type="button" class="guide-dismiss-btn" id="dismissGuideBtn" aria-label="ガイドをとじる">×</button>
+          </div>
+        </div>
+
+        <!-- Title Overlay -->
+        <div class="stage-overlay is-translucent" id="titleOverlay">
+          <div class="modal-card title-card">
+            <div class="title-hero">
+              <img class="hero-avatar" src="../../friend-front.png" alt="ててまる">
+              <div class="title-head-text">
+                <h1 class="modal-title is-coral">ててまる まもって！</h1>
+                <p class="modal-sub">おじゃま虫から ててまるを まもろう</p>
+              </div>
+            </div>
+
+            <div class="title-steps" aria-label="あそびかた3ステップ">
+              <span class="title-step">① マスをタップ</span>
+              <span class="title-step-arrow" aria-hidden="true">→</span>
+              <span class="title-step">② タワー配置</span>
+              <span class="title-step-arrow" aria-hidden="true">→</span>
+              <span class="title-step">③ ててまるを守る</span>
+            </div>
+
+            <div class="map-preview-box">
+              <div class="preview-top">
+                <span class="preview-theme" id="previewTheme">🌸 ぽかぽか草原</span>
+                <span class="preview-seed" id="previewSeed">#00000</span>
+              </div>
+              <div class="preview-mod">
+                <span class="preview-mod-badge" id="previewModifier">✨ ボーナス</span>
+                <span class="preview-mod-desc" id="previewModDesc">ランダムマップで毎回ちがうぼうけん！</span>
+              </div>
+            </div>
+
+            <div class="title-actions">
+              <button type="button" class="secondary-btn" id="rerollMapBtn">🎲 別マップにする</button>
+              <button type="button" class="primary-btn" id="startGameBtn">スタート！</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wave 3 / Wave 6 Perk Choice Overlay -->
+        <div class="stage-overlay" id="perkOverlay" hidden>
+          <div class="modal-card perk-card">
+            <span class="perk-eyebrow" id="perkEyebrow">WAVE 3 クリア！</span>
+            <h2 class="modal-title is-coral">パワーアップを えらぼう！</h2>
+            <p class="modal-sub">1つタップして ててまるチームを強化</p>
+            <div class="perk-list" id="perkChoices"></div>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div class="stage-overlay" id="pauseOverlay" hidden>
+          <div class="modal-card pause-card">
+            <h2 class="modal-title">ひとやすみ</h2>
+            <p class="modal-sub" id="pauseMeta">Wave 1/10 ・ ♥ 10</p>
+            <div class="pause-actions">
+              <button type="button" class="primary-btn" id="resumeBtn">つづける</button>
+              <button type="button" class="secondary-btn" id="restartNewMapBtn">🎲 別マップでやり直す</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Victory / Defeat Overlay -->
+        <div class="stage-overlay" id="resultOverlay" hidden>
+          <div class="modal-card result-card">
+            <div class="medal-badge" id="resultMedal">
+              <img class="medal-avatar" src="../../friend-front.png" alt="ててまる">
+              <span class="medal-ribbon" id="resultMedalLabel">GOLD</span>
+            </div>
+            <h2 class="modal-title is-coral" id="resultTitle">ててまるを まもりきった！</h2>
+            <p class="modal-sub" id="resultSub">ぜんぶのウェーブを クリアしたよ！</p>
+            <div class="stats-grid">
+              <div class="stat-cell">
+                <span class="stat-k">ウェーブ</span>
+                <span class="stat-v is-highlight" id="statWave">6/6</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-k">のこり♥</span>
+                <span class="stat-v" id="statHp">10</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-k">おたから破壊</span>
+                <span class="stat-v" id="statProps">0</span>
+              </div>
+            </div>
+            <button type="button" class="primary-btn" id="playAgainNewMapBtn">🎲 新しいマップでもう一度</button>
+          </div>
+        </div>
+
+        <!-- Help Modal Overlay -->
+        <div class="stage-overlay is-help" id="helpOverlay" hidden>
+          <div class="modal-card help-card">
+            <h2 class="modal-title is-coral">あそびかた</h2>
+            <p class="modal-sub">ててまるを 6ウェーブ（3分以内）まもりきろう！</p>
+            <div class="help-cards">
+              <div class="help-item">
+                <span class="help-num">①</span>
+                <div class="help-body">
+                  <strong class="help-head">タワー配置＆強化</strong>
+                  <p class="help-desc">空きマスをタップして5種類のタワーを配置。置いたタワーをタップで強化や売却もできます。</p>
+                </div>
+              </div>
+              <div class="help-item">
+                <span class="help-num">②</span>
+                <div class="help-body">
+                  <strong class="help-head">障害物タップで破壊＆隠しお宝</strong>
+                  <p class="help-desc">ケーキやキノコ・敵をタップで集中攻撃！壊すとコインや隠れ宝箱・無料タワーが見つかります。</p>
+                </div>
+              </div>
+              <div class="help-item">
+                <span class="help-num">③</span>
+                <div class="help-body">
+                  <strong class="help-head">Wave2・4でパワーアップ3択</strong>
+                  <p class="help-desc">Wave2と4のクリア後にチーム強化カードが登場。ぴったりの効果を選んで戦力アップ！</p>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="primary-btn" id="closeHelpBtn">わかった！</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 4. Context-Sensitive Bottom Thumb Dock (~96px) -->
+    <footer class="thumb-dock" id="thumbDock">
+      <!-- Mode A: Empty Tile Selected -> 5 Tower Build Buttons -->
+      <div class="dock-panel dock-build" id="dockBuild" hidden>
+        <div class="tower-row" id="towerButtons"></div>
+      </div>
+
+      <!-- Mode B: Tower Selected -> Info + Upgrade + Sell + Close -->
+      <div class="dock-panel dock-tower" id="dockTower" hidden>
+        <div class="tower-sel-info">
+          <span class="tower-sel-icon" id="selTowerIcon">💗</span>
+          <div class="tower-sel-text">
+            <span class="tower-sel-name" id="selTowerName">ハート砲</span>
+            <span class="tower-sel-lv" id="selTowerLv">Lv.1</span>
+          </div>
+        </div>
+        <div class="tower-sel-actions">
+          <button type="button" class="dock-action-btn is-upgrade" id="upgradeBtn">
+            <span class="btn-main">アップグレード</span>
+            <span class="btn-sub" id="upgradeCostLabel">(120G)</span>
+          </button>
+          <button type="button" class="dock-action-btn is-sell" id="sellBtn">
+            <span class="btn-main">うり払う</span>
+            <span class="btn-sub" id="sellValueLabel">(+70G)</span>
+          </button>
+          <button type="button" class="dock-close-btn" id="closeTowerDockBtn" aria-label="せんたく解除">×</button>
+        </div>
+      </div>
+
+      <!-- Mode C: Idle / Prop / Enemy Targeted -->
+      <div class="dock-panel dock-idle" id="dockIdle">
+        <div class="status-chip" id="dockStatusChip">
+          <span class="chip-text" id="dockStatusText">空きマスをタップで配置</span>
+        </div>
+        <button type="button" class="dock-helper-btn" id="dockHelperBtn">次のウェーブ (+15G)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

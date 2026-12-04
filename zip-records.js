@@ -107,7 +107,7 @@ function sampleHistory(grade) {
         const breakMs = slot === 1 && index % 2 === 0 ? 5 * 60000 : 0;
         const breakStart = startedAt + 8 * 60000;
         samples.push({
-          id: `sample-grade-${grade}-${date}-${slot}`, kind: 'practice', grade,
+          id: `sample-grade-${grade}-${date}-${slot}`, kind: 'practice', example: true, grade,
           date, subject, material, ms, startedAt, endedAt: startedAt + ms + breakMs,
           breaks: breakMs ? [{startedAt:breakStart, endedAt:breakStart + breakMs}] : [],
         });
@@ -141,4 +141,19 @@ export function getDays(history,{weekOnly=false, grade}={}) {
     if (Array.isArray(session.breaks)) day.breaks.push(...session.breaks);
   }
   return [...days.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+export function studyStreak(days, today) {
+  const studiedDates = new Set(days
+    .filter(day => day.sessions.some(session => (isDemo || !session.example) && session.ms > 0))
+    .map(day => day.date));
+  const studiedToday = studiedDates.has(today);
+  const cursor = new Date(today + 'T12:00:00');
+  if (!studiedToday) cursor.setDate(cursor.getDate() - 1);
+  let count = 0;
+  while (studiedDates.has(dateAt(cursor))) {
+    count++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return {count, studiedToday};
 }

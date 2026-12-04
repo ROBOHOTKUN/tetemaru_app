@@ -1,7 +1,7 @@
 import {mountParentActivity,sessionTimeLabel} from './parent-activity.js';
 import {getStudyGrade, subjectsForGrade, normalizeSubject, subjectLabel, subjectRuby} from './curriculum.js';
 import {dateAt, family} from './store.js';
-import {getDays, isDemo, journalToday, parentAllowed, clearParentAccess} from './zip-records.js';
+import {getDays, isDemo, journalToday, studyStreak, parentAllowed, clearParentAccess} from './zip-records.js';
 
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'child' ? 'child' : 'parent';
@@ -25,7 +25,7 @@ const summary = document.getElementById('periodSummary');
 const periodDate = document.getElementById('periodDate');
 const prev = document.getElementById('periodPrev');
 const next = document.getElementById('periodNext');
-let period = params.get('period') === 'month' ? 'month' : 'day';
+let period = ['week','month'].includes(params.get('period')) ? params.get('period') : 'day';
 let selectedDate = initialDate || journalToday(isDemo);
 const localDate = value => new Date(value+'T12:00:00');
 if (dateAt(localDate(selectedDate)) !== selectedDate || selectedDate > journalToday(isDemo)) selectedDate = journalToday(isDemo);
@@ -38,10 +38,26 @@ function renderLabels() {
   const study = grade >= 3 ? '勉強' : '<ruby>勉強<rt>べんきょう</rt></ruby>';
   const log = grade >= 4 ? '記録' : '<ruby>記録<rt>きろく</rt></ruby>';
   document.getElementById('pageTitle').innerHTML = child ? study + 'の' + log : '学習記録';
-  document.querySelector('.header-sub').innerHTML = child
-    ? '<span>ててまると' + study + 'した' + wording('<ruby>日<rt>ひ</rt></ruby>', '日') + '</span>' : '日ごとの詳しい記録';
+  const subtitle = document.querySelector('.header-sub');
+  if (child) {
+    const {count, studiedToday} = studyStreak(days, journalToday(isDemo));
+    const prefix = studiedToday ? '' : wording('きのうまで ', '昨日まで');
+    subtitle.classList.toggle('study-streak', count > 0);
+    if (count) {
+      subtitle.replaceChildren();
+      if (prefix) subtitle.append(element('span', '', prefix));
+      subtitle.append(
+        element('strong', 'streak-days', count + '日'),
+        element('span', '', wording('れんぞくでべんきょう！', '連続で勉強！'))
+      );
+    } else {
+      subtitle.textContent = wording('きょうから いっしょにべんきょうしよう', '今日から一緒に勉強しよう');
+    }
+  } else {
+    subtitle.textContent = '日ごとの詳しい記録';
+  }
+  subtitle.hidden = false;
   document.getElementById('entriesTitle').textContent = wording('日ごとのきろく','日ごとの記録');
-  document.querySelector('.header-sub').hidden = child;
   document.getElementById('subjectTitle').textContent = wording('きょうかをえらぶ','教科を選ぶ');
   document.getElementById('logTabLabel').textContent = child ? wording('きろく','記録') : '学習記録';
   back.setAttribute('aria-label',child ? wording('こども画面にもどる','子ども画面に戻る') : '保護者ホームへ戻る');
@@ -60,12 +76,19 @@ function drawPeriod() {
   const key = monthly ? selectedDate.slice(0,7) : selectedDate;
   const date = localDate(selectedDate);
   const today = journalToday(isDemo);
-  const selected = days.filter(day => monthly ? day.date.startsWith(key+'-') : day.date === key);
-  periodDate.textContent = monthly ? monthFormat.format(date) :
+  const weekly = period === 'week';
+  const monday = localDate(selectedDate);
+  monday.setDate(date.getDate() - (date.getDay() + 6) % 7);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const start = dateAt(monday), end = dateAt(sunday);
+  const selected = weekly ? days.filter(day => day.date >= start && day.date <= end) : days.filter(day => monthly ? day.date.startsWith(key+'-') : day.date === key);
+  const weekFormat = new Intl.DateTimeFormat('ja-JP', {month:'numeric',day:'numeric', ...(start.slice(0,4) !== today.slice(0,4) && {year:'numeric'})});
+  periodDate.textContent = weekly ? weekFormat.format(monday)+'〜'+weekFormat.format(sunday) : monthly ? monthFormat.format(date) :
     (selectedDate.slice(0,4) === today.slice(0,4) ? '' : date.getFullYear()+'年') + dayFormat.format(date);
-  prev.setAttribute('aria-label', monthly ? '前の月' : '前の日');
-  next.setAttribute('aria-label', monthly ? '次の月' : '次の日');
-  next.disabled = key >= today.slice(0,key.length);
+  prev.setAttribute('aria-label', weekly ? '前の週' : monthly ? '前の月' : '前の日');
+  next.setAttribute('aria-label', weekly ? '次の週' : monthly ? '次の月' : '次の日');
+  next.disabled = weekly ? end >= today : key >= today.slice(0,key.length);
   const sessions = selected.flatMap(day => day.sessions);
   const total = selected.reduce((minutes, day) => minutes + dayTotalMinutes(day),0);
   const label = element('span','period-label', grade >= 3 ? '勉強した時間' : 'べんきょうした時間');
@@ -73,7 +96,7 @@ function drawPeriod() {
   summary.replaceChildren(label,amount);
   if (!sessions.length) {
     summary.append(element('p','period-note',wording('まだ きろくは ないよ。','まだ記録はありません。')));
-  } else if (monthly) {
+  } else if (monthly || weekly) {
     const count = selected.filter(day => day.sessions.length > 0).length;
     summary.append(element('p','period-note',count + (grade >= 3 ? '日勉強したよ' : '日 べんきょうしたよ')));
   } else {
@@ -89,7 +112,7 @@ function drawPeriod() {
 
 function updatePeriod() {
   const url = new URL(location.href);
-  if (period === 'month') url.searchParams.set('period','month');
+  if (period !== 'day') url.searchParams.set('period',period);
   else url.searchParams.delete('period');
   url.hash = selectedDate === journalToday(isDemo) ? '' : selectedDate;
   window.history.replaceState(null,'',url);
@@ -110,7 +133,7 @@ function stepPeriod(delta) {
     date.setMonth(date.getMonth()+delta,1);
     const last = new Date(date.getFullYear(),date.getMonth()+1,0).getDate();
     date.setDate(Math.min(day,last));
-  } else date.setDate(date.getDate()+delta);
+  } else date.setDate(date.getDate()+delta*(period === 'week' ? 7 : 1));
   selectedDate = dateAt(date);
   if (selectedDate > journalToday(isDemo)) selectedDate = journalToday(isDemo);
   updatePeriod();
@@ -355,6 +378,7 @@ function refresh() {
 }
 
 async function render() {
+  if (!isDemo && document.hidden) return;
   const request=++rendering;
   try {
     let saved=[];
@@ -387,7 +411,9 @@ async function render() {
 }
 
 function conceal(){
+  if (isDemo) return;
   ++rendering;
+  document.querySelector('.header-sub').hidden = true;
   history=[]; days=[]; visibleDays=[];
   childJournal.hidden=true; parentJournal.hidden=true;
   summary.replaceChildren();

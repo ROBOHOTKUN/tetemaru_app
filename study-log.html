@@ -18,7 +18,7 @@
     <div class="header-row">
       <div>
         <h1 class="header-title" id="pageTitle">学習記録</h1>
-        <span class="header-sub">日ごとのくわしい記録</span>
+        <span class="header-sub" hidden></span>
       </div>
       <a class="avatar back-btn pressable" id="backToRole" href="trial.html" aria-label="もどる">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -29,6 +29,7 @@
   <main class="journal-layout" id="childJournal" hidden>
     <div class="level-picker period-picker" id="periodPicker" role="group" aria-label="記録の期間">
       <button type="button" class="level-btn active" data-period="day" aria-pressed="true">日</button>
+      <button type="button" class="level-btn" data-period="week" aria-pressed="false">週</button>
       <button type="button" class="level-btn" data-period="month" aria-pressed="false">月</button>
     </div>
     <section class="card period-card" aria-labelledby="periodDate">
@@ -83,6 +84,22 @@
   </nav>
 </div>
 
-<script type="module" src="zip-log.js"></script>
+<script type="module">
+try {
+  await import('./zip-log.js');
+} catch (error) {
+  console.error('記録画面を起動できませんでした', error);
+  const status = document.getElementById('recordMessage');
+  const retry = document.createElement('a');
+  retry.href = location.href;
+  retry.textContent = 'もう一度ひらく';
+  status.replaceChildren('きろくを読みこめませんでした。 ', retry);
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once:true});
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration) registration.update().catch(console.error);
+  }
+}
+</script>
 </body>
 </html>

@@ -25,6 +25,29 @@
   overflow-wrap: anywhere;
 }
 .dashboard .header-sub { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.record-page .study-streak {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  max-width: 100%;
+  margin-top: 7px;
+  padding: 7px 12px;
+  border-inline-start: 4px solid var(--action);
+  border-radius: 4px 14px 14px 4px;
+  background: var(--accent-tint);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.study-streak .streak-days {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+}
 .dashboard .status-text { font-size: 12px; color: var(--muted); }
 .dashboard .status-text.quick-mode-label { color: var(--accent-ink); }
 .dashboard .dashboard-mascot {
@@ -129,7 +152,7 @@
   background: var(--selection-glass-light), var(--paper);
   box-shadow: inset 0 1px 1px var(--white), var(--shadow-card);
 }
-#childJournal .period-picker { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#childJournal .period-picker { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .period-picker .level-btn { min-height: 44px; padding: 0; font-size: 16px; text-align: center; }
 .period-card { padding: 16px 18px 22px; }
 .period-nav { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; text-align: center; }

@@ -530,7 +530,7 @@ async function init(){
  $('startBtn').onclick=transact(start);
  setupName();
  // ゲームの ごほうびの ほしは childPrefs.gameStars に ためて、はいけいの アンロックに つかう
- miniGame=mountMiniGame({onClose:()=>$('gameOpen').focus({preventScroll:true}),
+ miniGame=mountMiniGame({onFinish:()=>{closePraiseNow();$('startBtn').focus({preventScroll:true})},onClose:()=>$('gameOpen').focus({preventScroll:true}),
   onReward:n=>{load(v=>{const child=v.childPrefs??={};child.gameStars=starsOf(child)+n}).catch(()=>{})}});
  $('praiseClose').onclick=closePraise;$('pauseBtn').onclick=transact(pauseTimer);$('unlockBtn').onclick=transact(unlock);
  body.onclick=e=>{
