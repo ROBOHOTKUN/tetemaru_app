@@ -1,5 +1,7 @@
 // パスワードの入力欄に、暗証番号を1文字ずつ自動で入れて、錠が開く動きのあとに送信する。
-// 使い方: autoUnlock(form) … form の中の input[type=password] に入れて form.requestSubmit() する。
+// 使い方: autoUnlock(form) … form の中の input[name=code] に入れて form.requestSubmit() する。
+// 入力欄は type=password に しない(ブラウザの パスワードマネージャーが よびだされるため)。
+// かわりに class="pin-field" で ●●●● に みせる。
 import {HOME_PIN} from './store.js';
 
 const lockIcon = `<span class="auto-lock" aria-hidden="true">
@@ -13,7 +15,7 @@ const lockIcon = `<span class="auto-lock" aria-hidden="true">
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function autoUnlock(form, code = HOME_PIN) {
-  const input = form?.querySelector('input[type="password"]');
+  const input = form?.querySelector('input[name="code"], input[type="password"]');
   if (!input || form.dataset.autoUnlock) return;
   form.dataset.autoUnlock = 'typing';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

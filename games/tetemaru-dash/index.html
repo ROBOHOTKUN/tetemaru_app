@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#FFF7F3">
+  <title>ててまるダッシュ！</title>
+  <link rel="icon" type="image/png" href="../../friend-front.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <img class="brand-avatar" src="../../friend-front.png" alt="ててまる">
+        <h1 class="brand-title">ててまるダッシュ！</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="openRankingBtn" aria-label="ランキングをひらく">★</button>
+        <button type="button" class="icon-btn" id="soundToggleBtn" aria-pressed="false" aria-label="おとをオフにする">🔊</button>
+      </div>
+    </header>
+
+    <div class="mode-switch" role="tablist" aria-label="あそびかた切り替え">
+      <button type="button" class="mode-tab" role="tab" data-mode="endless" aria-selected="true">3分ラン</button>
+      <button type="button" class="mode-tab" role="tab" data-mode="harness" aria-selected="false">ごほうび試作</button>
+    </div>
+
+    <!-- 3分ランモード（スマホ専用フル画面レイアウト） -->
+    <section class="endless-section" id="endlessSection">
+      <div class="stage-card">
+        <div class="stage-wrap">
+          <canvas class="game-canvas" id="endlessCanvas" aria-label="ててまるダッシュ ゲーム画面"></canvas>
+
+          <div class="hud-bar">
+            <div class="hud-box">
+              <span class="hud-label">DISTANCE</span>
+              <div class="hud-row">
+                <span class="hud-value hud-value-coral" id="hudDistance">00000</span>
+                <span class="hud-rank-pill" id="hudRank">見習いランナー</span>
+              </div>
+            </div>
+            <div class="hud-box hud-box-right">
+              <div class="hud-right-top">
+                <span class="hud-timer-pill" id="hudTimer">⏱ 3:00</span>
+                <span class="hud-value hud-speed" id="hudSpeed">30 km/h</span>
+              </div>
+              <span class="hud-mini-meta">回避 <b id="dodgeReadout">0</b> ・ HI <b id="hiReadout">0m</b></span>
+            </div>
+          </div>
+
+          <!-- タイトルオーバーレイ -->
+          <div class="stage-overlay" id="titleOverlay">
+            <div class="modal-card">
+              <h2 class="modal-title is-coral">ててまるダッシュ！</h2>
+              <p class="modal-sub">町をおさんぽしながら障害物をよけよう！</p>
+              <div class="name-row">
+                <label for="playerNameInput">おなまえ</label>
+                <input id="playerNameInput" class="name-input" type="text" maxlength="12" placeholder="ててまる" value="ててまる">
+              </div>
+              <button type="button" class="primary-btn" id="startEndlessBtn">スタート！</button>
+              <div class="gesture-pills" aria-hidden="true">
+                <span class="gesture-pill">ポンッ：小ジャンプ</span>
+                <span class="gesture-pill">ぎゅっ：大ジャンプ</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ゲームオーバーオーバーレイ -->
+          <div class="stage-overlay" id="gameOverOverlay" hidden>
+            <div class="modal-card modal-card-over">
+              <h2 class="modal-title is-coral" id="overTitle">おっとっと！</h2>
+              <p class="modal-sub" id="overComment">よくがんばったね！</p>
+              <div class="stats-grid">
+                <div class="stat-cell">
+                  <span class="stat-k">飛距離</span>
+                  <span class="stat-v is-highlight" id="statDistance">0 m</span>
+                </div>
+                <div class="stat-cell">
+                  <span class="stat-k">タイム</span>
+                  <span class="stat-v" id="statTime">0.0 s</span>
+                </div>
+                <div class="stat-cell">
+                  <span class="stat-k">回避</span>
+                  <span class="stat-v" id="statDodges">0</span>
+                </div>
+                <div class="stat-cell">
+                  <span class="stat-k">最高</span>
+                  <span class="stat-v" id="statSpeed">30 km/h</span>
+                </div>
+              </div>
+
+              <div class="rank-box">
+                <div class="rank-top">
+                  <span id="overRankName">ランク: 見習いランナー</span>
+                  <span id="overNextHint">あと 350 m!</span>
+                </div>
+                <div class="rank-track">
+                  <div class="rank-fill" id="overRankFill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="mini-board">
+                <p class="mini-board-title">ローカルランキング TOP 5</p>
+                <ol class="rank-list" id="overRankList"></ol>
+              </div>
+
+              <button type="button" class="primary-btn" id="retryEndlessBtn">もういちど あそぶ！</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="thumb-dock">
+        <button type="button" class="jump-btn" id="endlessJumpBtn">
+          <span class="jump-charge" id="jumpChargeBar" aria-hidden="true"></span>
+          <span class="jump-label">JUMP!</span>
+          <small>ポンッと小ジャンプ ／ ぎゅっと長押しで大ジャンプ</small>
+        </button>
+      </div>
+    </section>
+
+    <!-- 引き継ぎ書準拠 ごほうびゲーム試作ハーネス -->
+    <section class="harness-card" id="harnessSection" hidden>
+      <div id="miniGame"></div>
+    </section>
+  </main>
+
+  <dialog class="ranking-dialog" id="rankingDialog" aria-labelledby="rankingDialogTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="dialog-head">
+      <h2 id="rankingDialogTitle">★ ローカルランキング TOP 10</h2>
+      <button type="button" class="pill-btn" id="closeRankingBtn">とじる</button>
+    </div>
+    <ol class="rank-list" id="fullRankList"></ol>
+  </dialog>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

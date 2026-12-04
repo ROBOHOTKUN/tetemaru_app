@@ -1,6 +1,8 @@
+import {mountParentActivity} from './parent-activity.js';
 import { family, initial, verifyParentPin, dateAt } from './store.js';
+import { getStudyGrade, subjectRuby } from './curriculum.js';
 import { autoUnlock } from './autofill.js';
-import { isDemo, getDays, parentAllowed, allowParent, clearParentAccess, resetDemo, demoTimerKey } from './zip-records.js';
+import { isDemo, getDays, journalToday, parentAllowed, allowParent, clearParentAccess, resetDemo, demoTimerKey } from './zip-records.js';
 import {topics, demoStateKey, readDemo} from './demo-topics.js';
 
 const $ = id => document.getElementById(id);
@@ -10,7 +12,7 @@ const mode = isDemo ? '?mode=demo' : '';
 const logLink = 'study-log.html?role=parent' + (isDemo ? '&mode=demo' : '');
 const demoPrefsKey = 'tetemaru.demo.parent-prefs';
 const chevron = '<svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-let record, dashboard, days, selected, level, busy=false;
+let record, dashboard, days, level, busy=false;
 
 function demoPrefs(){
   try { return JSON.parse(localStorage.getItem(demoPrefsKey)) || {}; }
@@ -37,7 +39,7 @@ function profileFields(name='',grade=1){
   <label>学年<select name="grade">${years(grade)}</select></label>`;
 }
 function pinField(label,required){
-  return `<label>${label}<input name="code" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" minlength="4" maxlength="4" ${required?'required':''}></label>`;
+  return `<label>${label}<input name="code" type="text" class="pin-field" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" pattern="[0-9]{4}" minlength="4" maxlength="4" ${required?'required':''}></label>`;
 }
 function form(kind,fields,submit){
   return `<form data-parent-form="${kind}" class="flow-content">${fields}<button class="flow-primary" type="submit">${submit}</button></form>`;
@@ -49,7 +51,7 @@ function gate(title,content){
   $('parentGate').className='content';
   $('parentGate').hidden=false;
   $('parentGate').innerHTML=`<section class="card flow-content"><h2 class="section-title">${title}</h2>${content}
-    <a class="more-link" href="trial.html">保護者⇄こども 切り替え</a></section>`;
+    <a class="more-link" href="trial.html">ホームに戻る</a></section>`;
 }
 function clearScreen(){
   dashboard?.remove();
@@ -67,7 +69,7 @@ function gateKind(value){
 }
 async function enter(){
   clearScreen();
-  $('toChild').href='child.html'+mode;
+  $('switchScreen').href='trial.html'+mode;
   const statusText=document.querySelector('.status-text');
   statusText.textContent=isDemo?'発表用デモ':'家庭用';
   statusText.classList.toggle('quick-mode-label',isDemo);
@@ -82,7 +84,10 @@ async function enter(){
     }
     const params=new URLSearchParams(location.search);
     if(params.get('return')==='log'||params.get('next')==='log'){
-      location.replace(logLink + (/^#\d{4}-\d{2}-\d{2}$/.test(location.hash)?location.hash:''));
+      const url=new URL(logLink,location.href);
+      if(params.has('period'))url.searchParams.set('period',params.get('period'));
+      url.hash=location.hash;
+      location.replace(url);
       return;
     }
   }
@@ -117,30 +122,17 @@ function savePreference(key,value){
 const duration = session => Math.max(0,Number(session.ms)||0)/60000;
 function total(sessions){ return sessions.reduce((sum,s)=>sum+duration(s),0); }
 function minuteText(minutes){return minutes>0 && minutes<1?'1分未満':Math.round(minutes)+'分';}
-function restMinutes(b){
-  if(Number.isFinite(b.startedAt) && Number.isFinite(b.endedAt))return Math.max(0,b.endedAt-b.startedAt)/60000;
-  if(Number.isFinite(b.minutes))return Math.max(0,b.minutes);
-  if(/^\d{1,2}:\d{2}$/.test(b.start) && /^\d{1,2}:\d{2}$/.test(b.end))return Math.max(0,timeToMin(b.end)-timeToMin(b.start));
-  return 0;
-}
-function bySubject(sessions){
-  const result=new Map();
-  for(const row of sessions){
-    const name=row.subject||'その他';
-    result.set(name,(result.get(name)||0)+duration(row));
-  }
-  return result;
-}
-const color = subject => Object.hasOwn(SUBJECT_COLORS,subject)?SUBJECT_COLORS[subject]:'var(--rest)';
 function setLevel(){
-  for(const button of $('levelPicker').querySelectorAll('button')){
+  // かんじレベルのボタンは画面から外したので、ないときは何もしない
+  for(const button of $('levelPicker')?.querySelectorAll('button')||[]){
     const active=Number(button.dataset.level)===level;
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
   }
+  selectionMotion.indicator($('levelPicker'));
   applyKanjiLevel(level);
 }
-function showDashboard(selectedDate){
+function showDashboard(){
   $('parentGate').className='';
   $('parentGate').hidden=true;
   dashboard=document.createElement('div');
@@ -148,25 +140,24 @@ function showDashboard(selectedDate){
   $('parentDashboard').after(dashboard);
   // These labels come from the untouched dashboard template each time.
   dashboard.querySelectorAll('.kanji-text').forEach(el=>{el.innerHTML=ruby(el.textContent);});
-  $('toChild').href='child.html'+mode;
   $('logTab').href=logLink;
   $('homeTab').href='parent.html'+mode;
   $('returnMenu').href='trial.html'+mode;
   $('returnMenu').onclick=()=>{if(!isDemo)clearParentAccess();};
-  $('parentSub').textContent=isDemo?'ゆいさん・小学3年生の学習記録':record.name+'さん・小学'+record.grade+'年生の学習記録';
+  $('parentSub').textContent=isDemo?'ゆいさん・小学'+getStudyGrade(true)+'年生の学習記録':record.name+'さん・小学'+record.grade+'年生の学習記録';
   $('settingsButton').hidden=isDemo;
   $('demoReset').hidden=!isDemo;
-  days=getDays(isDemo?[]:record.history,{weekOnly:true});
-  const selectedIndex=days.findIndex(day=>day.date===selectedDate);
-  selected=selectedIndex<0?days.length-1:selectedIndex;
-  const today=days.at(-1);
+  days=getDays(isDemo?[]:record.history,isDemo?{}:{grade:record.grade});
+  const todayKey=dateAt();
+  const today=days.find(day => day.date === todayKey);
+  dashboard.querySelector('.daily-panel h2').append('（'+Number(todayKey.slice(5,7))+'月'+Number(todayKey.slice(8))+'日）');
   const stats=dashboard.querySelectorAll('.stat-value');
   stats[0].textContent=minuteText(total(today.sessions));
   stats[1].textContent=today.sessions.length+'回';
   const active=isDemo?activeDemoGoal():record.active;
   const latest=today.sessions.at(-1);
   const goal=active||latest;
-  dashboard.querySelector('.goal-value').innerHTML=ruby(goal?[goal.subject,goal.goal].filter(Boolean).join(' ／ '):'まだありません');
+  dashboard.querySelector('.goal-value').innerHTML=goal ? [goal.subject && subjectRuby(goal.subject).outerHTML,goal.goal && ruby(goal.goal)].filter(Boolean).join(' ／ ') : 'まだありません';
   const badge=dashboard.querySelector('.goal-row .badge');
   badge.querySelector('.kanji-text').innerHTML=ruby(active?.status==='paused'?'休憩中':active?'取り組み中':latest?'学習を終了':'');
   badge.querySelector('svg').style.display=active?'none':'';
@@ -178,47 +169,35 @@ function showDashboard(selectedDate){
     $(name).checked=prefs()[name]!==false;
     $(name).onchange=async()=>{
       try{
-        if(await savePreference(name,$(name).checked) && name==='notif')updateBadge();
+        if(name==='notif') selectionMotion.change([badge.closest('.goal-row')], updateBadge);
+        await savePreference(name,$(name).checked);
       }catch{message('設定を保存できませんでした。');}
     };
   }
   updateBadge();
-  $('weekTotal').textContent=minuteText(days.reduce((sum,d)=>sum+total(d.sessions),0));
-  const subjects=[...new Set(days.flatMap(d=>d.sessions.map(s=>s.subject)))];
-  $('legend').innerHTML=subjects.map(name=>`<span class="legend-item"><span class="dot" style="background:${color(name)}"></span>${ruby(name)}</span>`).join('');
   level=Number(prefs().kanjiLevel)||3;
-  $('levelPicker').onclick=async e=>{
+  if($('levelPicker'))$('levelPicker').onclick=async e=>{
     const button=e.target.closest('[data-level]');
     if(!button)return;
-    try{ if(await savePreference('kanjiLevel',Number(button.dataset.level))){level=Number(button.dataset.level);setLevel();} }
-    catch{message('設定を保存できませんでした。');}
+    const next = Number(button.dataset.level);
+    if (level === next) return;
+    selectionMotion.change([dashboard.querySelector('main.content')], () => { level=next; setLevel(); });
+    try{ await savePreference('kanjiLevel',level); }
+    catch{
+      if (level === next) { level=Number(prefs().kanjiLevel)||3; setLevel(); }
+      message('設定を保存できませんでした。');
+    }
   };
   $('settingsButton').onclick=settings;
   $('demoReset').onclick=()=>sheet('デモを最初に戻しますか？','<p>デモで選んだ教科と今回の学習記録を消して、選択画面に戻ります。</p>'+action('demo-reset','デモをリセットする'));
-  renderDay();
+  mountParentActivity($('parentActivity'),days,{today:journalToday(isDemo),detailLink:logLink,onChange:({day,periodURL})=>{
+    $('logTab').href=periodURL(logLink);
+    $('homeTab').href=periodURL('parent.html'+mode);
+    renderQuestions(day);
+    setLevel();
+  }});
 }
-function renderDay(){
-  const day=days[selected], max=Math.max(1,...days.map(d=>total(d.sessions)));
-  $('bars').innerHTML=days.map((d,i)=>{
-    const m=total(d.sessions);
-    const segments=[...bySubject(d.sessions)].map(([subject,minutes])=>`<span class="bar-seg" style="height:${m?minutes/m*100:0}%;background:${color(subject)}"></span>`).join('');
-    return `<button type="button" class="bar-btn" data-day="${i}" aria-label="${escape(d.date)} ${minuteText(m)}" aria-pressed="${selected===i}"><span class="bar-value">${minuteText(m)}</span><span class="bar-stack" style="height:${m/max*100}%">${segments}</span></button>`;
-  }).join('');
-  $('bars').onclick=e=>{const button=e.target.closest('[data-day]');if(button){selected=Number(button.dataset.day);renderDay();$('bars').children[selected].focus({preventScroll:true});}};
-  $('barLabels').innerHTML=days.map((d,i)=>`<span class="${i===selected?'selected':''}">${escape(d.label)}</span>`).join('');
-  $('detailDate').textContent=day.date.slice(5).replace('-','/')+'（'+day.weekday.replace('曜日','')+'）';
-  $('detailTotal').textContent=minuteText(total(day.sessions));
-  const detail=[...bySubject(day.sessions)].map(([subject,m])=>`<div class="detail-row"><span class="dot" style="background:${color(subject)}"></span><span class="detail-name">${ruby(subject)}</span><span class="detail-min">${minuteText(m)}</span></div>`);
-  if(day.breaks.length){
-    const rest=day.breaks.reduce((sum,b)=>sum+restMinutes(b),0);
-    detail.push(`<div class="detail-row"><span class="dot" style="background:var(--rest)"></span><span class="detail-name">${ruby('休憩')}</span><span class="detail-min">${minuteText(rest)}（${day.breaks.length}回）</span></div>`);
-  }
-  if(!detail.length)detail.push('<p class="setting-note">この日の学習記録はまだありません。</p>');
-  detail.push(`<a class="more-link pressable" href="${logLink}#${escape(day.date)}">この日の${ruby('詳細')}を見る ${chevron}</a>`);
-  $('detailRows').innerHTML=detail.join('');
-  renderQuestions(day);
-  setLevel();
-}
+
 function renderQuestions(day){
   const list=$('questionList');
   list.previousElementSibling.innerHTML=ruby(day.date===dateAt()?'今日の質問・振り返り':day.date.slice(5).replace('-','/')+'の質問・振り返り');
@@ -236,14 +215,15 @@ function renderQuestions(day){
       // 例の記録(example-/sample-)は家庭の履歴に無いので、見返した印は設定に持つ
       const example=isDemo||/^(example|sample)-/.test(s.id);
       let reviewed=example?Boolean(prefs().reviewed?.[key]||(q||s).reviewed):Boolean((q||s).reviewed);
-      wrap.innerHTML=`<button type="button" class="list-item list-item-plain" aria-expanded="false"><span class="list-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span class="list-text"><span class="list-title">${ruby(q?.text||s.material||s.subject)}</span><span class="list-sub"><span class="tag ${reviewed?'':'tag-new'}">${reviewed?'見返し済み':'未確認'}</span>${ruby(s.subject)} ／ ${ruby(s.material)} ／ ${minuteText(duration(s))}</span></span>${chevron}</button>
+      wrap.innerHTML=`<button type="button" class="list-item list-item-plain" aria-expanded="false"><span class="list-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span class="list-text"><span class="list-title">${q?.text||s.material ? ruby(q?.text||s.material) : subjectRuby(s.subject).outerHTML}</span><span class="list-sub"><span class="tag ${reviewed?'':'tag-new'}">${reviewed?'見返し済み':'未確認'}</span>${subjectRuby(s.subject).outerHTML} ／ ${ruby(s.material)} ／ ${minuteText(duration(s))}</span></span>${chevron}</button>
       <div hidden><div class="qa-body"><div class="qa-question">${quiz?'こたえの説明':'自分で気づいたこと'}</div><p>${ruby(insight||'記入なし')}</p>${hints}${s.done && s.done!==insight?'<p>'+(quiz?'えらんだこたえ　':'できたこと　')+ruby(s.done)+'</p>':''}${s.next?'<p>次に取り組むこと　'+ruby(s.next)+'</p>':''}</div></div>`;
       const button=wrap.firstElementChild, body=wrap.lastElementChild;
       button.onclick=async()=>{
-        body.hidden=!body.hidden;
-        wrap.classList.toggle('is-open',!body.hidden);
-        button.setAttribute('aria-expanded',String(!body.hidden));
-        if(body.hidden||reviewed)return;
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        selectionMotion.disclose(body, open);
+        wrap.classList.toggle('is-open',open);
+        button.setAttribute('aria-expanded',String(open));
+        if(!open||reviewed)return;
         try{
           if(example){if(!await savePreference('reviewed',{...prefs().reviewed,[key]:true}))return;}
           else {
@@ -298,7 +278,8 @@ document.addEventListener('submit',e=>{
     }
     const name=data.get('name').trim(),grade=Number(data.get('grade'));
     if(!name||!(grade>=1 && grade<=6)){message('名前と学年を入力してください。');return;}
-    if(!await changeFamily(f=>{f.name=name;f.grade=grade;}))return;
+    if(!await changeFamily(f=>{f.name=name;
+      f.grade=grade;}))return;
     await enter();message('名前と学年を保存しました。');
   });
 });
@@ -318,7 +299,7 @@ document.addEventListener('click',e=>{
   });
 });
 $('dismissParentSheet').onclick=()=>$('parentDialog').close();
-$('toChild').onclick=()=>{if(!isDemo)clearParentAccess();};
+$('switchScreen').onclick=()=>{if(!isDemo)clearParentAccess();};
 const headerTitle=document.querySelector('.header-title.kanji-text');
 headerTitle.innerHTML=ruby(headerTitle.textContent);
 applyKanjiLevel(3);
@@ -340,9 +321,8 @@ async function refreshVisible(){
     record=latest;
   }
   if(!dashboard)return;
-  const selectedDate=selected===days.length-1?null:days[selected].date;
   dashboard.remove();
-  showDashboard(selectedDate);
+  showDashboard();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(refreshVisible);});
 window.addEventListener('pagehide',clearScreen);

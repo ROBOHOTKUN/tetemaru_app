@@ -1,0 +1,158 @@
+/* Hallmark · ててまるの勉強部屋。ぬいぐるみと、開いた学習ノートを並べる。 */
+#childPhone {
+  width: var(--app-width);
+  height: 100vh; height: 100dvh; min-height: 0;
+  overflow: hidden;
+}
+#childPhone:not([data-bg]), #childPhone[data-bg="peach"] {
+  background: var(--bg) !important;
+}
+#childPhone .child-topbar {
+  flex: none; position: relative; z-index: 4;
+  width: 100%; max-width: 550px; align-self: center; gap: 6px;
+  padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+  border-bottom: 1px solid var(--line);
+}
+#childPhone .bg-btn {
+  box-sizing: border-box; min-height: 40px; padding: 6px 10px;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: none; font-size: 12px;
+}
+#childPhone .bg-btn { min-width: 40px; margin-left: auto; }
+#childPhone .voice-fixed { background: var(--paper); box-shadow: none; color: var(--muted); padding: 6px 8px; }
+#childPhone .quick-mode-label {
+  padding: 3px 6px; background: var(--paper); color: var(--accent-ink);
+  flex: none; white-space: nowrap; font-size: 10px; border-radius: 6px;
+}
+#childPhone .child-content {
+  flex: 1 1 auto; min-height: 0; width: 100%; max-width: 550px; margin-inline: auto;
+  align-items: stretch; gap: 10px; overflow-y: auto;
+  padding: 9px 14px calc(84px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+#childPhone .study-companion {
+  position: relative; flex: 1 0 auto; min-height: 235px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+#childPhone .study-room-title {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  clip-path: inset(50%); overflow: hidden;
+}
+#childPhone .speech {
+  flex: none; max-width: 100%; margin: 0; padding: 7px 13px;
+  background: var(--paper); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 14px 14px 14px 4px;
+  box-shadow: none; font-size: 13px; line-height: 1.45;
+}
+#childPhone .speech::before { content: none; }
+#childPhone .swipe-hint { display: none; }
+/* ててまるの ステージは のこりの 高さを ぜんぶ つかう */
+#childPhone .stage { flex: 1 1 0; min-height: 0; height: auto; }
+#childPhone .stage-fit {
+  position: absolute; left: 0; right: 0; top: 50%; height: 342px;
+  transform: translateY(-50%) scale(var(--stage-scale, 1)); transform-origin: 50% 50%;
+  /* 大きさが きまる まで かくす(もとの大きさで いちど 出てから ちぢむと、ててまるが 2回 ちがう位置に 出て見えるため) */
+  visibility: hidden;
+}
+#childPhone .stage[data-fit="ready"] .stage-fit { visibility: visible; }
+#childPhone .stage-fit .tetemaru-btn {
+  width: 282px; height: 334px; transform: translate(-50%, -50%);
+}
+#childPhone .stage-fit .satellite {
+  width: 106px; height: 106px; margin: -53px 0 0 -53px;
+}
+#childPhone .stage-fit :is(.sat-tl, .sat-bl) { --tx: calc(0px - var(--badge-offset, 124px)); }
+#childPhone .stage-fit :is(.sat-tr, .sat-br) { --tx: var(--badge-offset, 124px); }
+#childPhone .stage-fit :is(.sat-tl, .sat-tr) { --ty: -110px; }
+#childPhone .stage-fit :is(.sat-bl, .sat-br) { --ty: 110px; }
+#childPhone .stage-fit .sat-value { font-size: 17px; }
+#childPhone .stage-fit .sat-label { font-size: 12px; }
+#childPhone .stage-fit .satellite > :is(svg, .sat-ring) { scale: 1.1; }
+
+
+/* The orbit rests behind the live model; user-unlocked backgrounds remain visible. */
+#childPhone .orbit {
+  background: radial-gradient(ellipse, var(--line) .65px, transparent .9px) 0 0 / 9px 9px,
+              var(--paper);
+  border: 1px solid var(--line); animation: none;
+}
+#childPhone .orbit::before, #childPhone .orbit::after { display: none; }
+#childPhone:not([data-bg="peach"])[data-bg] .orbit { background: color-mix(in srgb, var(--paper) 55%, transparent); }
+#childPhone .satellite {
+  background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-card);
+}
+#childPhone .satellite.sat-accent { background: var(--action); border-color: var(--action); }
+#childPhone .sat-value { color: var(--ink); }
+#childPhone .sat-accent :is(.sat-value,.sat-label) { color: var(--on-action); }
+#childPhone .goal-card {
+  flex: none; align-items: stretch; gap: 7px; padding: 14px 15px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: var(--shadow-card);
+}
+#childPhone .child-goal-label {
+  margin: 0; padding: 0; background: none; border-radius: 0;
+  font-size: 13px; color: var(--accent-ink); letter-spacing: 0;
+}
+#childPhone .goal-summary {
+  font-size: 23px; line-height: 1.25; font-weight: 800; color: var(--ink); letter-spacing: 0;
+}
+#childPhone .goal-picker { gap: 10px; margin-block: 4px; }
+#childPhone .goal-pick-label { padding: 0; font-size: 12px; letter-spacing: 0; }
+#childPhone .goal-chips { gap: 5px; }
+#childPhone .goal-pick-subject .goal-chip {
+  flex-direction: row; min-height: 44px; padding: 4px; gap: 4px;
+  border-radius: 11px; background: var(--white); border: 1px solid var(--line);
+}
+#childPhone .goal-pick-subject .goal-chip[aria-checked="true"]:enabled {
+  border-color: var(--c); background: transparent;
+}
+#childPhone .goal-chips.pick-ready::before { border-radius: 11px; }
+#childPhone .goal-pick-subject .goal-chip-icon {
+  width: 25px; height: 25px; padding: 3px; border-radius: 7px;
+}
+#childPhone .goal-minutes { cursor: pointer; }
+#childPhone .goal-minutes:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 5px; }
+#childPhone .goal-card .start-btn {
+  min-height: 46px; margin: 2px 0 0; padding: 10px 14px;
+  border-radius: 12px; background: var(--action); color: var(--on-action); box-shadow: none;
+  font-size: 16px; font-weight: 750; letter-spacing: 0;
+}
+@media (max-height: 740px) {
+  #childPhone .child-content { gap: 6px; padding-top: 5px; }
+  #childPhone .child-goal-label { font-size: 12px; }
+  #childPhone .goal-card { padding: 10px 12px; gap: 3px; }
+  #childPhone .goal-picker { gap: 6px; }
+  #childPhone .goal-summary { font-size: 19px; }
+  #childPhone .study-companion { min-height: 224px; }
+}
+#childPhone :is(.lock-overlay, .praise-overlay) {
+  width: var(--app-width); max-width: none;
+}
+#childPhone .lock-overlay { justify-content: safe center; overflow-y: auto; }
+#childPhone .praise-overlay { overflow: clip; }
+#childPhone .lock-overlay:not(.is-resting) { background: var(--bg); }
+#childPhone .lock-overlay .allowed-box { padding: 0; background: transparent; box-shadow: none; }
+#childPhone .allowed-box .allowed-item, #childPhone .unlock-btn {
+  box-sizing: border-box; min-height: 46px; justify-content: center; border-radius: 12px;
+}
+#childPhone .allowed-box .allowed-item { background: var(--paper); border: 1px solid var(--line); }
+#childPhone .unlock-btn { color: var(--on-action); background: var(--action); border: none; }
+#childPhone .praise-card { border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow-card); }
+@media (max-height: 620px) {
+  #childPhone :is(.lock-overlay,.praise-content) { padding-block: 16px; gap: 8px; }
+}
+@media (max-width: 359px) {
+  #childPhone .child-topbar { padding-inline: 12px; gap: 4px; }
+  #childPhone .voice-fixed { min-width: 32px; padding: 6px; justify-content: center; }
+  #childPhone .voice-fixed :is(.voice-on,.voice-off) { font-size: 0; gap: 0; }
+}
+
+.study-goal-details > summary {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; min-height: 44px; cursor: pointer; list-style: none;
+}
+.study-goal-details > summary::-webkit-details-marker { display: none; }
+.study-goal-details > summary:focus-visible { outline: 2px solid var(--accent-ink); border-radius: 8px; }
+.goal-edit { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.goal-edit::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.study-goal-details[open] .goal-edit::after { transform: rotate(225deg); }

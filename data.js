@@ -4,11 +4,21 @@
 // index.html・study-log.html・child.html で共通利用する
 
 const SUBJECT_COLORS = {
-  "算数": "#C9435A",
-  "国語": "#F2707E",
+  "算数": "var(--coral)",
+  "国語": "var(--coral)",
   "英語": "#F6B9A8",
   "理科": "#6FB5C9",
   "社会": "#E8B84B",
+  "生活": "#7BAD88",
+  "外国語活動": "#D88A77",
+  "外国語": "#D88A77",
+  "音楽": "#AB87BA",
+  "図画工作": "#CF995F",
+  "体育": "#539994",
+  "道徳": "#A48782",
+  "家庭": "#C68FA5",
+  "総合的な学習の時間": "#7996BE",
+  "特別活動": "#998EB5",
 };
 
 // 1週間の学習記録(教科別セッション単位)
@@ -199,8 +209,8 @@ function setKanjiLevel(level) {
   applyKanjiLevel(level);
 }
 
-function applyKanjiLevel(level) {
-  document.querySelectorAll("ruby.furi").forEach((r) => {
+function applyKanjiLevel(level, root = document) {
+  root.querySelectorAll("ruby.furi:not(.selection-copy *)").forEach((r) => {
     // ふりがなが不要な語は ruby をふつうの文字として扱う(rt を消すだけだと字間にすきまが残る)
     r.classList.toggle("plain", level >= Number(r.dataset.grade));
   });
