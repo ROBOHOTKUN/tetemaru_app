@@ -1,3 +1,4 @@
+import {finishGame, focusGameResult} from '../finish.js';
 import { rollBounceSetup } from './data.js';
 import { createSoundEngine } from './sound.js';
 import { createBounceEngine } from './bounce-engine.js';
@@ -47,7 +48,7 @@ const els = {
   statBest: document.getElementById('statBest'),
   statBroken: document.getElementById('statBroken'),
   statMaxHits: document.getElementById('statMaxHits'),
-  playAgainBtn: document.getElementById('playAgainBtn'),
+  finishGameBtn: document.getElementById('finishGameBtn'),
 
   dockAiming: document.getElementById('dockAiming'),
   skillBtn: document.getElementById('skillBtn'),
@@ -168,7 +169,7 @@ function renderGameResult(result) {
   const stars = isClear || score >= 1200 ? 3 : score >= 500 ? 2 : 1;
   els.resultStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   if (window.parent !== window) {
-    window.parent.postMessage({type: 'tetemaru-game-result', stars}, location.origin);
+    window.parent.postMessage({type: 'tetemaru-game-result', stars, score}, location.origin);
   }
 
   if (isClear) {
@@ -205,6 +206,7 @@ engine = createBounceEngine({
     if (engine) {
       renderFromSnapshot(engine.getSnapshot());
     }
+    focusGameResult(els.finishGameBtn);
   },
 });
 
@@ -299,7 +301,7 @@ els.resumeBtn.addEventListener('click', () => {
 });
 
 els.restartPauseBtn.addEventListener('click', restartWithNewSetup);
-els.playAgainBtn.addEventListener('click', restartWithNewSetup);
+els.finishGameBtn.addEventListener('click', finishGame);
 
 els.skillBtn.addEventListener('click', () => {
   sound.unlock();

@@ -1,0 +1,44 @@
+/* Shared material for the five standalone game documents. Each game supplies
+   the same paper, ink and coral tokens as the child home. */
+:root {
+  --gg-light: linear-gradient(155deg, color-mix(in srgb, var(--paper) 22%, transparent), transparent 44%, color-mix(in srgb, var(--accent-tint) 13%, transparent));
+  --gg-panel: var(--gg-light), color-mix(in srgb, var(--paper) 80%, transparent);
+  --gg-control: var(--gg-light), color-mix(in srgb, var(--paper) 58%, transparent);
+  --gg-primary: linear-gradient(176deg, color-mix(in srgb, var(--paper) 3%, transparent), transparent 44%), color-mix(in srgb, var(--action) 94%, transparent);
+  --gg-edge: color-mix(in srgb, var(--paper) 76%, var(--line));
+  --gg-shadow: inset 1px 1px 2px color-mix(in srgb, var(--paper) 75%, transparent),
+    inset -1px -1px 2px color-mix(in srgb, var(--line) 58%, transparent),
+    0 3px 10px color-mix(in srgb, var(--ink) 8%, transparent);
+  --gg-filter: blur(7px) saturate(1.15);
+}
+
+@media (forced-colors: none) {
+  html .app-shell {
+    background: linear-gradient(150deg, var(--accent-tint), var(--bg) 28%, var(--bg) 72%, var(--accent-tint));
+  }
+  html :is(.top-hud, .thumb-dock, .modal-card, .help-item, .stat-cell,
+    .hud-pill, .hud-btn, .guide-pill, .primary-btn, .secondary-btn) {
+    background: var(--gg-control);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+    -webkit-backdrop-filter: var(--gg-filter);
+    backdrop-filter: var(--gg-filter);
+  }
+  html :is(.top-hud, .thumb-dock, .modal-card) { background: var(--gg-panel); }
+  html .primary-btn { background: var(--gg-primary); color: var(--on-action); }
+  html .stage-overlay, html .stage-overlay.is-translucent {
+    background: color-mix(in srgb, var(--bg) 32%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --gg-panel: var(--paper);
+    --gg-control: var(--paper);
+    --gg-primary: var(--action);
+    --gg-filter: none;
+  }
+  html .stage-overlay, html .stage-overlay.is-translucent { background: var(--bg); }
+}

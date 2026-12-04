@@ -16,4 +16,20 @@
   #childPhone :is(.goal-card .start-btn, .unlock-btn, .sat-accent) {
     background-image: var(--action-glass-light);
   }
+
+  /* Keep the glass on the circular surface so the icon and lettering stay sharp. */
+  #childPhone .stage-fit .satellite {
+    --rim-light: color-mix(in srgb, var(--white) 82%, transparent);
+    --rim-shade: color-mix(in srgb, var(--line) 65%, transparent);
+    background-color: color-mix(in srgb, var(--paper) 57%, transparent);
+    border-color: var(--rim-light) var(--rim-shade) var(--rim-shade) var(--rim-light);
+    box-shadow: inset 1px 2px 3px var(--rim-light), inset -1px -2px 3px var(--rim-shade), var(--shadow-card);
+    -webkit-backdrop-filter: blur(7px) saturate(1.15);
+    backdrop-filter: blur(7px) saturate(1.15);
+  }
+  #childPhone .stage-fit .sat-accent {
+    --rim-light: color-mix(in srgb, var(--white) 46%, transparent);
+    --rim-shade: color-mix(in srgb, var(--action) 60%, transparent);
+    background-color: color-mix(in srgb, var(--action) 91%, transparent);
+  }
 }

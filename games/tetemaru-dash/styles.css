@@ -1003,3 +1003,43 @@ dialog.ranking-dialog::backdrop {
     animation-duration: 0.01ms !important;
   }
 }
+
+@media (forced-colors: none) {
+  /* This dock only positions the full-width jump control. */
+  html .thumb-dock {
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :is(.top-bar, .mode-switch, .hud-box, .harness-card, .game-panel,
+      .dash-mini-speed), dialog.ranking-dialog {
+    background: var(--gg-panel);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+    -webkit-backdrop-filter: var(--gg-filter);
+    backdrop-filter: var(--gg-filter);
+  }
+
+  :is(.icon-btn, .pill-btn, .name-input, .gesture-pill, .hud-rank-pill, .hud-timer-pill,
+      .rank-box, .mini-board, .rank-item, .game-score, .game-best,
+      .game-roulette, .game-level, .game-new) {
+    background: var(--gg-control);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+  }
+
+  .mode-tab[aria-selected="true"], .hud-timer-pill.is-urgent,
+  .game-level[aria-pressed="true"], .jump-btn, .dash-mini-jump {
+    background: var(--gg-primary);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+  }
+
+  .rank-item.is-me { border-inline-start: 3px solid var(--action); }
+  .stage-overlay {
+    background: color-mix(in srgb, var(--bg) 32%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

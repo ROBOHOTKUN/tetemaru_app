@@ -1,3 +1,4 @@
+import {finishGame, focusGameResult} from '../finish.js';
 import { createDashEngine } from './game-engine.js';
 import { createSoundEngine } from './sound.js';
 import { dashGame } from './tetemaru-dash-minigame.js';
@@ -41,6 +42,8 @@ function writeMiniBest(v) {
   }
 }
 
+const requestedLevel = new URLSearchParams(location.search).get('level');
+const rewardLevel = ['easy', 'hard'].includes(requestedLevel) ? requestedLevel : 'normal';
 const sound = createSoundEngine();
 
 // Top bar elements
@@ -63,7 +66,7 @@ const titleOverlay = document.getElementById('titleOverlay');
 const gameOverOverlay = document.getElementById('gameOverOverlay');
 const playerNameInput = document.getElementById('playerNameInput');
 const startEndlessBtn = document.getElementById('startEndlessBtn');
-const retryEndlessBtn = document.getElementById('retryEndlessBtn');
+const finishGameBtn = document.getElementById('finishGameBtn');
 const endlessJumpBtn = document.getElementById('endlessJumpBtn');
 const jumpChargeBar = document.getElementById('jumpChargeBar');
 const dodgeReadout = document.getElementById('dodgeReadout');
@@ -154,7 +157,7 @@ function mountEndlessEngine() {
     canvas: endlessCanvas,
     sound,
     mode: 'endless',
-    level: 'normal',
+    level: rewardLevel,
     assetBaseUrl: new URL('../../', import.meta.url).href,
     onStats(stats) {
       hudDistance.textContent = String(stats.distance).padStart(5, '0');
@@ -229,11 +232,11 @@ function mountEndlessEngine() {
 
       if (window.parent !== window) {
         const stars = stats.completed || stats.distance >= 800 ? 3 : stats.distance >= 300 ? 2 : 1;
-        window.parent.postMessage({type: 'tetemaru-game-result', stars}, location.origin);
+        window.parent.postMessage({type: 'tetemaru-game-result', stars, score: stats.distance}, location.origin);
       }
       renderRankItems(overRankList, trimmed, entryId, 5);
       gameOverOverlay.hidden = false;
-      retryEndlessBtn.focus({ preventScroll: true });
+      focusGameResult(finishGameBtn);
     },
   });
   return endlessEngine;
@@ -261,7 +264,7 @@ function startEndlessRun() {
 }
 
 startEndlessBtn.addEventListener('click', startEndlessRun);
-retryEndlessBtn.addEventListener('click', startEndlessRun);
+finishGameBtn.addEventListener('click', finishGame);
 
 let jumpPointerDown = false;
 let jumpKeyDown = false;
@@ -296,15 +299,11 @@ window.addEventListener('pointerup', handleJumpUp);
 window.addEventListener('pointercancel', handleJumpUp);
 
 window.addEventListener('keydown', e => {
-  if (endlessSection.hidden || rankingDialog.open) return;
+  if (endlessSection.hidden || rankingDialog.open || !gameOverOverlay.hidden) return;
   if (document.activeElement === playerNameInput) return;
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
     e.preventDefault();
     if (!currentRunActive && !titleOverlay.hidden) {
-      startEndlessRun();
-      return;
-    }
-    if (!currentRunActive && !gameOverOverlay.hidden) {
       startEndlessRun();
       return;
     }
@@ -353,7 +352,7 @@ let harnessController = null;
 
 function mountRewardHarness() {
   const root = document.getElementById('miniGame');
-  let level = 'normal';
+  let level = rewardLevel;
   let score = 0;
   let t0 = 0;
   let total = 0;
@@ -437,7 +436,7 @@ function mountRewardHarness() {
     const goals = dashGame.goals[level];
     const rating = goals.filter(g => score >= g).length;
     if (window.parent !== window) {
-      window.parent.postMessage({type: 'tetemaru-game-result', stars: Math.max(1, rating)}, location.origin);
+      window.parent.postMessage({type: 'tetemaru-game-result', stars: Math.max(1, rating), score}, location.origin);
     }
     const bests = readMiniBest();
     const key = `${dashGame.id}.${level}`;
@@ -458,14 +457,13 @@ function mountRewardHarness() {
       <div class="game-rating" aria-label="★${rating}つ">${[0, 1, 2].map(i => starSvg(i < rating ? 'on' : '')).join('')}</div>
       <p class="game-panel-sub">${words}</p>
       <p class="game-reward">${got > 0 ? `ごほうびの ほし +${got} ゲット！` : 'こんどは ★1つ めざして みよう！'}</p>
-      <button type="button" class="primary-btn" data-act="replay">もういちど あそぶ！</button>
+      <button type="button" class="primary-btn" data-act="finish">おわる</button>
     `;
-    panel.onclick = e => {
-      if (e.target.closest('[data-act="replay"]')) {
-        startPlay();
-      }
-    };
+    panel.onclick = null;
+    const finish = panel.querySelector('[data-act="finish"]');
+    finish.onclick = finishGame;
     panel.hidden = false;
+    focusGameResult(finish);
   }
 
   function startPlay() {

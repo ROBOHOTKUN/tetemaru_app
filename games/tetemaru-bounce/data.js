@@ -118,7 +118,9 @@ export function rollBounceSetup(seed) {
   const rule = rng.pick(STAGE_RULES);
   const skill = rng.pick(SKILLS);
   const skillUses = skill.uses;
-  const startBalls = 6 + (rule.effect.startBallBonus || 0);
+  const rewardLevel = new URLSearchParams(location.search).get('level');
+  const baseBalls = rewardLevel === 'easy' ? 8 : rewardLevel === 'hard' ? 4 : 6;
+  const startBalls = baseBalls + (rule.effect.startBallBonus || 0);
 
   return {
     seed: rng.seed,

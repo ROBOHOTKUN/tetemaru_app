@@ -28,6 +28,8 @@ const CRANE_MIN_X = 124;
 const CRANE_MAX_X = 328;
 const CLAW_HOME_Y = 86;
 const CLAW_START_X = 148;
+const rewardLevel = new URLSearchParams(location.search).get('level');
+const BASE_GRIP = rewardLevel === 'easy' ? 0.66 : rewardLevel === 'hard' ? 0.46 : 0.56;
 const BASE_MOVE_SPEED = 135;
 const DROP_SPEED = 205;
 const LIFT_SPEED = 145;
@@ -454,7 +456,7 @@ export function createCraneEngine({
     const align = clamp(1 - Math.abs(best.x - grabX) / maxHoriz, 0, 1);
     const gripBonus = setup?.rule?.effect?.gripBonus || 0;
     const gripPower =
-      0.56 +
+      BASE_GRIP +
       align * 0.42 +
       gripBonus +
       (superGripActive ? 0.65 : 0) +
@@ -1119,13 +1121,16 @@ export function createCraneEngine({
       const sway = reducedMotion ? 0 : Math.sin(animTime * 4) * 18;
       const bx = clamp(craneX + sway, 130, 270);
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-      ctx.strokeStyle = '#F2707E';
-      ctx.lineWidth = 2;
+      const guideGlass = ctx.createLinearGradient(0, clawY + 34, 0, clawY + 58);
+      guideGlass.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
+      guideGlass.addColorStop(1, 'rgba(251, 233, 231, 0.78)');
+      ctx.fillStyle = guideGlass;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 1.5;
       roundRectPath(ctx, bx - 68, clawY + 34, 136, 24, 12);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#F2707E';
+      ctx.fillStyle = '#6D6368';
       ctx.font = '700 11px "Hiragino Maru Gothic ProN", "Nunito", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

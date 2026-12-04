@@ -1,3 +1,4 @@
+import {finishGame, focusGameResult} from '../finish.js';
 import { rollCraneSetup } from './data.js';
 import { createSoundEngine } from './sound.js';
 import { createCraneEngine } from './crane-engine.js';
@@ -47,7 +48,7 @@ const els = {
   statBest: document.getElementById('statBest'),
   statCount: document.getElementById('statCount'),
   resultPrizes: document.getElementById('resultPrizes'),
-  playAgainBtn: document.getElementById('playAgainBtn'),
+  finishGameBtn: document.getElementById('finishGameBtn'),
 
   powerBtn: document.getElementById('powerBtn'),
   powerBtnIcon: document.getElementById('powerBtnIcon'),
@@ -177,7 +178,7 @@ function renderGameResult(result) {
   const stars = score >= 450 ? 3 : score >= 200 ? 2 : 1;
   els.resultStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   if (window.parent !== window) {
-    window.parent.postMessage({type: 'tetemaru-game-result', stars}, location.origin);
+    window.parent.postMessage({type: 'tetemaru-game-result', stars, score}, location.origin);
   }
 
   if (result.reason === 'all_clear') {
@@ -191,7 +192,7 @@ function renderGameResult(result) {
     els.resultSub.textContent =
       caught.length > 0
         ? 'かわいい景品を ゲットできたね！'
-        : 'もういちど ねらって みよう！';
+        : 'よく がんばったね！';
   }
 
   els.statScore.textContent = String(score);
@@ -227,6 +228,7 @@ engine = createCraneEngine({
     if (engine) {
       renderFromSnapshot(engine.getSnapshot());
     }
+    focusGameResult(els.finishGameBtn);
   },
 });
 
@@ -366,7 +368,7 @@ els.resumeBtn.addEventListener('click', () => {
 });
 
 els.restartPauseBtn.addEventListener('click', restartWithNewSetup);
-els.playAgainBtn.addEventListener('click', restartWithNewSetup);
+els.finishGameBtn.addEventListener('click', finishGame);
 
 syncSoundButton();
 renderFromSnapshot(engine.getSnapshot());

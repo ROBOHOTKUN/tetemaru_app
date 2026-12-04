@@ -26,7 +26,8 @@ const BASE_GRAVITY = 1080;
 const BASE_RESTITUTION = 0.22;
 const DROP_COOLDOWN_SEC = 0.42;
 const COMBO_WINDOW_SEC = 1.25;
-const OVERFLOW_LIMIT_SEC = 2.5;
+const rewardLevel = new URLSearchParams(location.search).get('level');
+const OVERFLOW_LIMIT_SEC = rewardLevel === 'easy' ? 4 : rewardLevel === 'hard' ? 1.5 : 2.5;
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));

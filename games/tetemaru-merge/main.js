@@ -1,3 +1,4 @@
+import {finishGame, focusGameResult} from '../finish.js';
 import { TIERS, rollRunSetup } from './data.js';
 import { createSoundEngine } from './sound.js';
 import { createMergeEngine } from './merge-engine.js';
@@ -46,7 +47,7 @@ const els = {
   statBest: document.getElementById('statBest'),
   statMaxTier: document.getElementById('statMaxTier'),
   statMaxChain: document.getElementById('statMaxChain'),
-  playAgainBtn: document.getElementById('playAgainBtn'),
+  finishGameBtn: document.getElementById('finishGameBtn'),
 
   evoStrip: document.getElementById('evoStrip'),
   evoLabel: document.getElementById('evoLabel'),
@@ -157,7 +158,7 @@ function renderGameResult(result) {
   const stars = score >= 1200 ? 3 : score >= 500 ? 2 : 1;
   els.resultStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   if (window.parent !== window) {
-    window.parent.postMessage({type: 'tetemaru-game-result', stars}, location.origin);
+    window.parent.postMessage({type: 'tetemaru-game-result', stars, score}, location.origin);
   }
 
   if (result.reason === 'timeup') {
@@ -194,6 +195,7 @@ engine = createMergeEngine({
     if (engine) {
       renderFromSnapshot(engine.getSnapshot());
     }
+    focusGameResult(els.finishGameBtn);
   },
 });
 
@@ -288,7 +290,7 @@ els.resumeBtn.addEventListener('click', () => {
 });
 
 els.restartPauseBtn.addEventListener('click', restartWithNewSetup);
-els.playAgainBtn.addEventListener('click', restartWithNewSetup);
+els.finishGameBtn.addEventListener('click', finishGame);
 els.quickResetBtn.addEventListener('click', restartWithNewSetup);
 
 els.itemBtn.addEventListener('click', () => {

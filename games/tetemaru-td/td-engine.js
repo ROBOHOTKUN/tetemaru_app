@@ -9,6 +9,8 @@ import {
 import { createRng, generateStage, rollUpgradeChoices } from './map-gen.js';
 import { createTetemaruSprite } from './tetemaru-3d.js';
 
+const rewardLevel = new URLSearchParams(location.search).get('level');
+const ENEMY_PACE = rewardLevel === 'easy' ? 0.85 : rewardLevel === 'hard' ? 1.15 : 1;
 const MAX_GOAL_HP = 10;
 const EARLY_CALL_BONUS = 15;
 const INITIAL_PREP_SEC = 2.2;
@@ -648,7 +650,7 @@ export function createTDEngine({
       def,
       hp: def.hp,
       maxHp: def.hp,
-      speed: def.speed * (mod.enemySpeedMult || 1),
+      speed: def.speed * (mod.enemySpeedMult || 1) * ENEMY_PACE,
       reward: Math.round(def.reward * (mod.enemyRewardMult || 1)),
       progress: startProgress,
       x: pos.x,
