@@ -112,10 +112,18 @@
         <div class="goal-picker" id="goalPicker"></div>
       </details>
       <div hidden><select id="subject" aria-label="きょうの きょうか"></select><select id="goal" aria-label="きょうの めあて"></select></div>
-      <button class="start-btn" id="startBtn" disabled>
+      <!-- 2かいめからは、おすと ててまるの おしらせから デモが はじまる -->
+      <button type="button" class="start-btn demo-try-btn" id="demoTry" hidden>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20"/></svg>
-        <span data-upper-copy="勉強を始める">勉強をはじめる</span>
+        <span>デモを試す</span>
       </button>
+      <!-- 勉強を おえると あそべる ごほうびの ゲーム(1かいの 勉強で 1かい) -->
+      <button type="button" class="game-btn is-locked" id="gameOpen" disabled aria-describedby="gameLockNote">
+        <svg class="game-btn-lock" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <svg class="game-btn-star" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
+        <span data-upper-copy="ゲームを始める">ゲームをはじめる</span>
+      </button>
+      <p class="game-lock-note" id="gameLockNote">べんきょうを おえると あそべるよ</p>
     </section>
   </main>
 
@@ -235,15 +243,20 @@
       <svg viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
     </div>
     <p class="praise-msg" id="praiseMsg">ててまるも うれしいよ。</p>
-    <button type="button" class="praise-btn praise-game-btn" id="gameOpen">
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
-      <span data-upper-copy="ご褒美のミニゲーム">ごほうびの ミニゲーム</span>
-    </button>
     <button type="button" class="start-btn praise-btn" id="praiseClose">やったー！</button>
     </div>
 
     <!-- 勉強後のゲーム選択。内容は minigame.js が表示する。 -->
     <section class="mini-game" id="miniGame" aria-label="ごほうびの ミニゲーム" hidden></section>
+  </div>
+
+  <!-- ててまるからの おしらせ(ひらいて 15びょう たつと とどく) -->
+  <div class="tete-notice" id="studyNudge" role="status" hidden>
+    <button type="button" class="tete-notice-main" id="studyNudgeGo">
+      <img src="./friend-front.png" width="40" height="40" alt="">
+      <span class="tete-notice-text"><span class="tete-notice-app">ててまる<small>いま</small></span><b>べんきょうを はじめよう！</b><span class="tete-notice-sub">もうすぐ べんきょうが はじまるよ</span></span>
+    </button>
+    <button type="button" class="tete-notice-close" id="studyNudgeClose" aria-label="おしらせを とじる">×</button>
   </div>
 
   <nav class="tabbar child-tabbar">

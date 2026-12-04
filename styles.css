@@ -1477,3 +1477,66 @@ html { scroll-padding-block-end: 84px; }
 .odd-cell.right { box-shadow: 0 0 0 4px #FFD23F; }
 .odd-cell.wrong { animation: mathShake .35s; }
 .peek-hole:focus-visible, .odd-cell:focus-visible { outline: 3px solid #8C6BC0; outline-offset: 2px; }
+
+/* ---- ごほうびの ゲームボタン(勉強を おえると ひらく) ---- */
+#childPhone .goal-card .game-btn {
+  all: unset; cursor: pointer; box-sizing: border-box; width: 100%; margin-top: 12px; padding: 13px 16px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 900; letter-spacing: .08em;
+  color: #9a6410; background: linear-gradient(180deg, #FFE9A6, #FFD36A); box-shadow: 0 4px 0 #E3A93A, 0 10px 18px rgba(227,169,58,.3);
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+#childPhone .goal-card .game-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #E3A93A, 0 4px 10px rgba(227,169,58,.25); }
+#childPhone .goal-card .game-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#childPhone .goal-card .game-btn .game-btn-lock { display: none; }
+#childPhone .goal-card .game-btn.is-locked { cursor: not-allowed; color: #9a96a6; background: #ECEAF1; box-shadow: inset 0 0 0 2px #DCD8E4; }
+#childPhone .goal-card .game-btn.is-locked .game-btn-lock { display: block; }
+#childPhone .goal-card .game-btn.is-locked .game-btn-star { display: none; }
+.game-btn:not(.is-locked) .game-btn-star { color: #fff6c9; filter: drop-shadow(0 1px 1px rgba(154,100,16,.4)); }
+.game-lock-note { margin: 6px 0 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* ---- ててまるからの おしらせ ---- */
+.tete-notice {
+  position: fixed; top: 10px; left: 0; right: 0; z-index: 70; width: min(370px, calc(100vw - 20px)); margin: 0 auto;
+  display: flex; align-items: center; border-radius: 22px; background: rgba(255,255,255,.94);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px rgba(80,50,90,.22), inset 0 0 0 1px rgba(255,255,255,.7);
+  animation: noticeIn .45s cubic-bezier(.2,.9,.3,1.2);
+}
+.tete-notice[hidden] { display: none; }
+@keyframes noticeIn { from { transform: translateY(-120%); opacity: 0; } }
+.tete-notice-main { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 11px 4px 11px 12px; }
+.tete-notice-main:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: -3px; border-radius: 22px; }
+.tete-notice-main img { flex: none; border-radius: 12px; background: var(--peach); }
+.tete-notice-text { display: grid; gap: 1px; min-width: 0; color: var(--ink); }
+.tete-notice-app { font-size: 11px; font-weight: 800; color: var(--muted); display: flex; gap: 6px; }
+.tete-notice-app small { font-size: 11px; font-weight: 600; }
+.tete-notice-text b { font-size: 16px; font-weight: 900; }
+.tete-notice-sub { font-size: 12px; font-weight: 700; color: var(--muted); }
+.tete-notice-close { all: unset; cursor: pointer; flex: none; width: 36px; height: 36px; margin-right: 6px; border-radius: 50%; text-align: center; line-height: 36px; font-size: 20px; color: var(--muted); }
+.tete-notice-close:focus-visible { outline: 3px solid var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) { .tete-notice { animation: none; } }
+
+/* ---- じどうで すすむときの「おした」エフェクト(auto-press.js) ---- */
+.is-auto-press { animation: autoPress .62s ease-out; outline: 4px solid transparent; }
+@keyframes autoPress {
+  0%   { transform: scale(1);   outline-offset: 0;    outline-color: rgb(255 196 80 / 0);  filter: none; }
+  30%  { transform: scale(.9);  outline-offset: 3px;  outline-color: rgb(255 196 80 / .95); filter: brightness(1.12); }
+  60%  { transform: scale(1.03); }
+  100% { transform: scale(1);   outline-offset: 16px; outline-color: rgb(255 196 80 / 0);  filter: none; }
+}
+.auto-tap {
+  position: fixed; z-index: 9999; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgb(255 255 255 / .95) 0 34%, rgb(255 255 255 / .35) 36% 100%);
+  box-shadow: 0 0 0 3px rgb(255 196 80 / .9), 0 2px 10px rgb(120 70 0 / .3);
+  animation: autoTap .85s ease-out forwards;
+}
+@keyframes autoTap {
+  0%   { transform: scale(.35); opacity: 0; }
+  20%  { transform: scale(.8);  opacity: 1; }
+  45%  { transform: scale(.7);  opacity: 1; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .is-auto-press, .auto-tap { animation-duration: .01s; } }
+
+/* ---- 2かいめからの「デモを試す」ボタン ---- */
+#childPhone .goal-card .demo-try-btn { margin-top: 10px; }

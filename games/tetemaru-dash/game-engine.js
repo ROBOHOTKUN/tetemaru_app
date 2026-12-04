@@ -79,6 +79,7 @@ export function createDashEngine({
   onGameOver = null,
   onScore = null,
   onRankUp = null,
+  autoPilot = false,
 } = {}) {
   const ctx = canvas.getContext('2d');
   const sprite = createTetemaruSprite(assetBaseUrl);
@@ -138,6 +139,8 @@ export function createDashEngine({
   let buildings = [];
   let trees = [];
   let nextObstacleIn = 260;
+  let autoHold = 0;
+  let autoHits = 0;
   let roadScroll = 0;
   let hillScroll = 0;
   let shakeTimer = 0;
@@ -508,6 +511,22 @@ export function createDashEngine({
     if (player.winkTimer > 0) player.winkTimer = Math.max(0, player.winkTimer - dt);
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
 
+    // おまかせプレイ: しょうがいぶつが ちかづいたら じどうで ジャンプする
+    if (autoPilot) {
+      if (player.grounded && autoHold <= 0) {
+        const ahead = obstacles.find(o => !o.cleared && o.x + o.w > player.x - 21);
+        // おおジャンプの いちばん たかい ところ(とんでから やく 0.4びょう)が しょうがいぶつの まんなかに くるように とぶ
+        if (ahead && ahead.x + ahead.w / 2 - player.x <= speedPx * 0.4) {
+          startJump();
+          autoHold = MAX_HOLD_SEC + 0.05;
+        }
+      }
+      if (autoHold > 0) {
+        autoHold -= dt;
+        if (autoHold <= 0) endJump();
+      }
+    }
+
     // Spawn & update obstacles
     nextObstacleIn -= speedPx * dt;
     if (nextObstacleIn <= 0) {
@@ -531,7 +550,8 @@ export function createDashEngine({
         sound?.playDodge();
       }
 
-      if (player.invulnTimer <= 0 && overlaps(pBox, obstacleHitbox(obs))) {
+      if (autoPilot && !obs.touched && overlaps(pBox, obstacleHitbox(obs))) { obs.touched = true; autoHits += 1; }
+      if (!autoPilot && player.invulnTimer <= 0 && overlaps(pBox, obstacleHitbox(obs))) {
         sound?.playBonk();
         shakeTimer = reducedMotion ? 0 : 0.28;
         spawnDust(player.x + 14, player.y - 16, 10);
@@ -1082,6 +1102,7 @@ export function createDashEngine({
         timeRemainingSec: Math.max(0, MAX_RUN_SEC - runElapsed),
         maxRunSec: MAX_RUN_SEC,
         dodges,
+        autoHits,
         stars,
         kmh: speedToKmh(speedPx),
         maxKmh,

@@ -1,3 +1,5 @@
+import {autoPress} from './auto-press.js';
+
 const STAR_PATH = 'm12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z';
 const svg = (d, cls = '') => `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><path d="${d}"/></svg>`;
 const BEST_KEY = 'tetemaru.minigame.best2';
@@ -22,7 +24,7 @@ const GAMES = [
 // ゲームは えらばず ランダム(まえと おなじ ゲームが つづかない)。むずかしさだけ えらぶ。
 export function mountMiniGame({onReward, onClose, onFinish} = {}) {
   const root = document.getElementById('miniGame');
-  let game = null, level = 'normal', score = 0, frame = null, rewarded = false, spin = 0;
+  let game = null, level = 'normal', score = 0, frame = null, rewarded = false, spin = 0, cancelAuto = () => {};
 
   root.innerHTML = `
     <div class="game-head">
@@ -44,9 +46,10 @@ export function mountMiniGame({onReward, onClose, onFinish} = {}) {
     return rewarded ? '<p class="game-reward-note">ごほうびの ほしは もう もらったよ。あとは たのしもう！</p>'
                     : '<p class="game-reward-note is-open">こんかいの ゲームで ごほうびの ほしが もらえるよ！</p>';
   }
+  // ルーレットは まわすが、でる ゲームは いちばん みばえの いい ダッシュに きめてある
+  const FIXED_GAME = 'dash', AUTO_PLAY_SEC = 5;
   function pickGame() {
-    const others = GAMES.filter(g => g !== game);
-    game = others[rand(others.length)];
+    game = GAMES.find(g => g.id === FIXED_GAME);
   }
 
   // ルーレットで ゲームを きめてから、むずかしさを えらんで はじめる
@@ -68,11 +71,13 @@ export function mountMiniGame({onReward, onClose, onFinish} = {}) {
     const showGame = g => { wheel.querySelector('.game-pick-icon').innerHTML = g.icon; wheel.querySelector('b').textContent = g.name; };
     const sync = () => {
       panel.querySelectorAll('.game-level').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
-      q('rule').textContent = `${game.rule}（さいだい 180びょう）`;
+      q('rule').textContent = `ててまるが じどうで はしるよ！（${AUTO_PLAY_SEC}びょう）`;
     };
     const land = () => {
       showGame(game); wheel.classList.add('landed'); sync();
       const btn = panel.querySelector('[data-act="start"]'); btn.disabled = false; btn.focus({preventScroll: true});
+      // ゲームが きまったら じどうで「はじめる」
+      cancelAuto = autoPress(btn, {delay: 1100, ok: () => !root.hidden && panel.classList.contains('game-menu')});
     };
     // くるくる まわって きまる
     clearTimeout(spin);
@@ -105,13 +110,13 @@ export function mountMiniGame({onReward, onClose, onFinish} = {}) {
     frame = document.createElement('iframe');
     frame.className = 'reward-game-frame';
     frame.title = game.name;
-    frame.src = './games/tetemaru-' + game.id + '/index.html?level=' + level;
+    frame.src = './games/tetemaru-' + game.id + '/index.html?level=' + level + '&autoplay=' + AUTO_PLAY_SEC;
     root.append(frame);
     frame.focus({preventScroll:true});
   }
 
   function stop() {
-    clearTimeout(spin);
+    clearTimeout(spin); cancelAuto();
     frame?.remove();
     frame = null;
   }
@@ -141,7 +146,7 @@ export function mountMiniGame({onReward, onClose, onFinish} = {}) {
     if (!rewarded) {
       const got = rating * bonus;
       rewarded = true;
-      if (got > 0) onReward?.(got);
+      onReward?.(got);
       reward = got > 0
         ? `<p class="game-reward">ごほうびの ほし <b>+${got}</b> ゲット！</p>`
         : '<p class="game-reward is-zero">こんどは ★1つ めざして みよう！</p>';
@@ -159,35 +164,12 @@ export function mountMiniGame({onReward, onClose, onFinish} = {}) {
     quit.onclick = onFinish ?? close;
     panel.hidden = false;
     quit.focus({preventScroll: true});
-  }
-
-  // 「やったー！」を おしたのに まだ あそんで いないとき: ゲームに さそう ポップアップ
-  let offerBox = null;
-  function offer(skip) {
-    if (rewarded || !root.hidden) return false;
-    offerBox?.remove();
-    offerBox = document.createElement('div');
-    offerBox.className = 'game-offer';
-    offerBox.setAttribute('role', 'dialog'); offerBox.setAttribute('aria-modal', 'true'); offerBox.setAttribute('aria-labelledby', 'gameOfferTitle');
-    offerBox.innerHTML = `<div class="game-offer-card">
-      <img src="./friend-front.png" width="72" height="72" alt="">
-      <p class="game-panel-title" id="gameOfferTitle">ごほうびの ゲーム しない？</p>
-      <p class="game-panel-sub">ゲームで ほしを あつめると、あたらしい はいけいが ひらくよ！</p>
-      <button type="button" class="start-btn game-start" data-act="play">${svg(STAR_PATH)} あそぶ！</button>
-      <button type="button" class="game-quit" data-act="skip">また こんど</button></div>`;
-    offerBox.onclick = e => {
-      const act = e.target.closest('[data-act]')?.dataset.act;
-      if (act === 'play') { offerBox.remove(); offerBox = null; open(); }
-      else if (act === 'skip' || e.target === offerBox) { offerBox.remove(); offerBox = null; skip(); }
-    };
-    root.parentElement.append(offerBox);
-    offerBox.querySelector('[data-act="play"]').focus({preventScroll: true});
-    return true;
+    // けっかを みせてから じどうで「おわる」
+    cancelAuto = autoPress(quit, {delay: 3000, ok: () => !root.hidden && panel.classList.contains('game-result')});
   }
 
   function open() { root.hidden = false; menu(); }
   function close() { stop(); root.hidden = true; onClose?.(); }
-  document.getElementById('gameOpen').onclick = open;
   // ほめる画面を ひらくたびに よぶ(ごほうびを また 1かい もらえるように する)
-  return {close() { offerBox?.remove(); offerBox = null; close(); }, offer, reset() { rewarded = false; }};
+  return {open, close, reset() { rewarded = false; }};
 }

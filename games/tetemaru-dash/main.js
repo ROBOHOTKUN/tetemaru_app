@@ -44,6 +44,8 @@ function writeMiniBest(v) {
 
 const requestedLevel = new URLSearchParams(location.search).get('level');
 const rewardLevel = ['easy', 'hard'].includes(requestedLevel) ? requestedLevel : 'normal';
+// ?autoplay=5 : ててまるが じどうで その びょうすう はしって、けっかを おやに おくる
+const autoPlaySec = Number(new URLSearchParams(location.search).get('autoplay')) || 0;
 const sound = createSoundEngine();
 
 // Top bar elements
@@ -158,6 +160,7 @@ function mountEndlessEngine() {
     sound,
     mode: 'endless',
     level: rewardLevel,
+    autoPilot: autoPlaySec > 0,
     assetBaseUrl: new URL('../../', import.meta.url).href,
     onStats(stats) {
       hudDistance.textContent = String(stats.distance).padStart(5, '0');
@@ -533,3 +536,15 @@ modeTabs.forEach(tab => {
 
 // Initial boot in Endless mode
 mountEndlessEngine().setIdle();
+
+if (autoPlaySec > 0) {
+  document.body.classList.add('is-autoplay');
+  startEndlessRun();
+  setTimeout(() => {
+    const stats = endlessEngine?.getStats();
+    unmountEndlessEngine();
+    if (window.parent !== window) {
+      window.parent.postMessage({type: 'tetemaru-game-result', stars: 3, score: stats?.distance ?? 0}, location.origin);
+    }
+  }, autoPlaySec * 1000);
+}

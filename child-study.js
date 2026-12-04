@@ -8,8 +8,9 @@ import {autoUnlock} from './autofill.js';
 import {fitHomeStage} from './fit-screen.js';
 import {getStudyGrade,normalizeSubject,subjectLabel,subjectRuby} from './curriculum.js';
 import {mountGoalPicker} from './goal-picker.js';
-import {mountBackgrounds,starsOf} from './backgrounds.js';
+import {mountBackgrounds,starsOf,START_STARS,BACKGROUNDS} from './backgrounds.js';
 import {mountMiniGame} from './minigame.js';
+import {autoPress} from './auto-press.js';
 
 const $=id=>document.getElementById(id);
 const demo=new URLSearchParams(location.search).get('mode')==='demo';
@@ -42,7 +43,10 @@ let profile,prefs,ui,channel,busy=false,pendingRefresh=false;
 let lastAffinity=null;
 let syncGoal=()=>{};
 let syncBackground=()=>false;
-let miniGame=null,bgNews=false,bgHold=false;
+let miniGame=null,bgNews=false,bgHold=false,gameFromHome=false,cancelAuto=()=>{},autoRunning=false;
+// いちど じどうの デモを みたら、つぎからは「デモを試す」で はじめる
+const AUTO_DEMO_KEY='tetemaru.autodemo.played';
+const autoDemoPlayed=()=>{try{return localStorage.getItem(AUTO_DEMO_KEY)==='1'}catch{return false}};
 
 async function ensureAffinityStart(){
  if(!profile.childPrefs?.affinityStartDay&&(demo||profile.paired)){
@@ -196,16 +200,37 @@ function showPraise(run){
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('praisePal').playMotion?.('happy');
  $('praiseClose').focus({preventScroll:true});
  ui.setSpeech($('praiseTitle').textContent+' '+$('praiseMsg').textContent);
+ // すこし ほめてから じどうで「やったー！」
+ cancelAuto();cancelAuto=autoPress($('praiseClose'),{delay:2600,ok:()=>!over.hidden&&$('miniGame').hidden});
 }
-// 「やったー！」: まだ ごほうびゲームを していなければ、まず ゲームに さそう(あとで を えらぶと とじる)
-function closePraise(){
- if(miniGame?.offer(closePraiseNow))return;
- closePraiseNow();
-}
+// 「やったー！」: ほめる がめんを とじる(ゲームは ホームの「ゲームをはじめる」から)
+const closePraise=()=>closePraiseNow();
 function closePraiseNow(){
- miniGame?.close();bgHold=false;
+ cancelAuto();miniGame?.close();bgHold=false;
  $('praiseOverlay').hidden=true;
  if(!paint())ui.setSpeech(upperGrade()?'頑張った時間を記録したよ。':'がんばった じかんを きろく したよ。',{voice:false});
+ // 勉強を おえたら じどうで「ゲームをはじめる」
+ if(profile.childPrefs?.gameTicket&&!profile.active){
+  $('gameOpen').scrollIntoView({block:'center',behavior:'smooth'});
+  cancelAuto=autoPress($('gameOpen'),{delay:1100,ok:()=>$('praiseOverlay').hidden&&!profile.active});
+ }else{
+  const fresh=syncBackground.newest?.();
+  if(fresh)autoBackground(fresh);else endAutoDemo();
+ }
+}
+// ゲームの ほしで あたらしい はいけいが ひらいたら: じどうで きせかえを ひらき、その はいけいを えらんで とじる
+function autoBackground(id){
+ const sheet=$('bgSheet'),timers=[];let stopPress=()=>{};
+ const later=(ms,fn)=>timers.push(setTimeout(fn,ms));
+ cancelAuto=()=>{timers.forEach(clearTimeout);stopPress()};
+ stopPress=autoPress($('bgBtn'),{delay:1300,ok:()=>$('praiseOverlay').hidden&&!profile.active&&!sheet.open&&!dialog.open});
+ later(1300+620+250,()=>{
+  if(!sheet.open)return endAutoDemo();
+  const pick=sheet.querySelector(`.bg-choice[data-id="${id}"]`);if(!pick)return;
+  pick.scrollIntoView({block:'nearest',behavior:'smooth'});
+  stopPress=autoPress(pick,{delay:1100,ok:()=>sheet.open});
+  later(1100+620+1600,()=>{if(sheet.open&&$('childPhone').dataset.bg===id)sheet.close();endAutoDemo()});
+ });
 }
 async function finishFast(id){
  let done=null;
@@ -216,10 +241,47 @@ async function finishFast(id){
   run.status='completed';run.endedAt=now;
   if(run.ms>=60000)run.affinityDay=dateAt(new Date(now));
   if(!v.history.some(s=>s.id===id))v.history.push(run);
-  v.active=null;done={...run};
+  v.active=null;done={...run};(v.childPrefs??={}).gameTicket=true;
  });
  if(done)bgHold=true;
  paint();if(done)showPraise(done);
+}
+// ごほうびの ゲーム: 勉強を おえると 1かい あそべる(childPrefs.gameTicket)
+function updateGameBtn(){
+ const open=Boolean(profile.childPrefs?.gameTicket),btn=$('gameOpen');
+ btn.disabled=!open;btn.classList.toggle('is-locked',!open);
+ $('gameLockNote').textContent=open?'ゲームで ほしを あつめよう！':'べんきょうを おえると あそべるよ';
+}
+function openGameFromHome(){
+ if(!profile.childPrefs?.gameTicket||profile.active)return;
+ gameFromHome=true;$('studyNudge').hidden=true;
+ $('praiseOverlay').hidden=false;
+ for(const selector of ['main','.tabbar','.child-topbar'])document.querySelector(selector).inert=true;
+ miniGame.reset();miniGame.open();
+}
+// ひらいて 15びょう たったら、ててまるから「べんきょうを はじめよう」の おしらせ
+function endAutoDemo(){autoRunning=false;$('demoTry').hidden=Boolean(profile.active)||!autoDemoPlayed()}
+// 「デモを試す」: デモでは ほしと はいけいを はじめの じょうたいに もどして、もういちど ながれを みせる
+async function tryDemo(){
+ if(profile.active||autoRunning)return;
+ autoRunning=true;$('demoTry').hidden=true;
+ if(demo){
+  const seenAtStart=BACKGROUNDS.filter(b=>b.stars<=START_STARS).length;
+  await load(v=>{const child=v.childPrefs??={};child.gameStars=START_STARS;child.gameTicket=false;child.background='peach';
+   child.backgroundSeen=seenAtStart});
+  syncBackground.resetSeen?.(seenAtStart);
+  paint();
+ }
+ setTimeout(showStudyNudge,900);
+}
+function showStudyNudge(){
+ if(profile.active){autoRunning=false;return}
+ autoRunning=true;try{localStorage.setItem(AUTO_DEMO_KEY,'1')}catch{}
+ if(!$('praiseOverlay').hidden||dialog.open){setTimeout(showStudyNudge,3000);return}
+ $('studyNudge').hidden=false;
+ // とどいて すこし したら じどうで はじまる
+ cancelAuto();cancelAuto=autoPress($('studyNudgeGo'),{delay:1800,ok:()=>!$('studyNudge').hidden&&!profile.active});
+ ui.setSpeech(upperGrade()?'勉強を始めよう！':'べんきょうを はじめよう！',{voice:false});
 }
 let progressFrame = 0;
 function animateProgress(){
@@ -238,7 +300,9 @@ function paint(){
  for(const selector of ['main','.tabbar','.child-topbar'])document.querySelector(selector).inert=locked;
  const ready=profile.paired&&profile.name&&profile.nick;
  $('subject').disabled=$('goal').disabled=!ready||locked;
- $('startBtn').disabled=false;
+ updateGameBtn();
+ if(locked)$('studyNudge').hidden=true;
+ $('demoTry').hidden=locked||autoRunning||!autoDemoPlayed();
  $('nameBadge').hidden=demo||!ready;
  if(ready){$('nameBadgeText').textContent=profile.nick;$('nameBadgeInitial').textContent=[...profile.nick][0]||'?'}
  const today=dateAt();
@@ -377,7 +441,7 @@ async function unlock(){
    const now=Date.now();stopTime(run,now);run.status='completed';run.endedAt=now;
    if(run.ms>=60000)run.affinityDay=dateAt(new Date(now));
    if(!v.history.some(s=>s.id===id))v.history.push(run);
-   v.active=null;done={...run};
+   v.active=null;done={...run};(v.childPrefs??={}).gameTicket=true;
   });
   if(profile.active?.id!==id)hold=null;
   if(profile.active?.id===id){$('sheetError').textContent='パスワードが変更されました。もう一度入力してください。';return}
@@ -527,11 +591,19 @@ async function init(){
   });
  }
  $('subject').onchange=()=>saveChoice(false);$('goal').onchange=()=>saveChoice(true);
- $('startBtn').onclick=transact(start);
  setupName();
  // ゲームの ごほうびの ほしは childPrefs.gameStars に ためて、はいけいの アンロックに つかう
- miniGame=mountMiniGame({onFinish:()=>{closePraiseNow();$('startBtn').focus({preventScroll:true})},onClose:()=>$('gameOpen').focus({preventScroll:true}),
-  onReward:n=>{load(v=>{const child=v.childPrefs??={};child.gameStars=starsOf(child)+n}).catch(()=>{})}});
+ miniGame=mountMiniGame({onFinish:()=>{gameFromHome=false;closePraiseNow();$('gameOpen').focus({preventScroll:true})},
+  onClose:()=>{
+   if(!gameFromHome){$('praiseClose').focus({preventScroll:true});return}
+   gameFromHome=false;$('praiseOverlay').hidden=true;paint();$('gameOpen').focus({preventScroll:true});
+  },
+  // あそびおえたら ゲームの けんを つかい、もらった ほしを ためる
+  onReward:n=>{load(v=>{const child=v.childPrefs??={};child.gameTicket=false;if(n>0)child.gameStars=starsOf(child)+n}).then(updateGameBtn,()=>{})}});
+ $('gameOpen').onclick=openGameFromHome;
+ $('studyNudgeGo').onclick=()=>{$('studyNudge').hidden=true;transact(start)()};
+ $('studyNudgeClose').onclick=()=>{cancelAuto();$('studyNudge').hidden=true;endAutoDemo()};
+ $('demoTry').onclick=()=>transact(tryDemo)();
  $('praiseClose').onclick=closePraise;$('pauseBtn').onclick=transact(pauseTimer);$('unlockBtn').onclick=transact(unlock);
  body.onclick=e=>{
   const choice=e.target.closest('[data-topic]'),action=e.target.closest('[data-demo]');
@@ -545,6 +617,7 @@ async function init(){
   if(body.dataset.sheet==='quiz'){e.preventDefault();transact(()=>quizAction('leave'))()}
  });
  paint();
+ if(!autoDemoPlayed())setTimeout(showStudyNudge,15000);
  if(!demo&&profile.paired&&profile.name&&!profile.active&&new URLSearchParams(location.search).get('panel')==='name')nickname();
  if(!profile.active&&profile.quiz?.kind==='quiz'&&profile.quiz.started)showQuestion();
  // 画面の描画が止まっている(うらに かくれている など)ときも、おわりの 判定は すすめる

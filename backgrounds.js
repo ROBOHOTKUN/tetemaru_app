@@ -52,7 +52,7 @@ export function mountBackgrounds(save) {
   });
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
   // ゲームの ほしが かわるたびに よぶ(1つめの ひきすうは むかしの なごり)。あたらしく ひらいたら true を かえす
-  return function update(_totalMinutes, prefs) {
+  function update(_totalMinutes, prefs) {
     const first = !btn.dataset.ready, before = unlocked();
     stars = starsOf(prefs);
     if (Number.isFinite(prefs?.backgroundSeen)) seen = Math.max(seen, prefs.backgroundSeen);
@@ -63,5 +63,10 @@ export function mountBackgrounds(save) {
     btn.classList.toggle('has-new', unlocked() > seen);
     if (sheet.open) render();
     return !first && unlocked() > before;
-  };
+  }
+  // まだ みていない あたらしい はいけい(いちばん あとに ひらいたもの)の id。なければ null
+  update.newest = () => unlocked() > seen ? BACKGROUNDS.filter(isOpen).at(-1).id : null;
+  // デモを さいしょから: みた かずを もどす
+  update.resetSeen = n => { seen = n; };
+  return update;
 }
