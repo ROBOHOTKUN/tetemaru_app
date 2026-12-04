@@ -201,22 +201,20 @@ function showPraise(run){
  $('praiseClose').focus({preventScroll:true});
  ui.setSpeech($('praiseTitle').textContent+' '+$('praiseMsg').textContent);
  // すこし ほめてから じどうで「やったー！」
- cancelAuto();cancelAuto=autoPress($('praiseClose'),{delay:2600,ok:()=>!over.hidden&&$('miniGame').hidden});
+ cancelAuto();cancelAuto=autoPress($('praiseClose'),{delay:4600,ok:()=>!over.hidden&&$('miniGame').hidden});
 }
-// 「やったー！」: ほめる がめんを とじる(ゲームは ホームの「ゲームをはじめる」から)
-const closePraise=()=>closePraiseNow();
+// 勉強の結果から同じオーバーレイのゲームへ直接進む。
+function closePraise(){
+ if(!profile.childPrefs?.gameTicket||profile.active)return closePraiseNow();
+ cancelAuto();
+ openGameFromHome();
+}
 function closePraiseNow(){
  cancelAuto();miniGame?.close();bgHold=false;
  $('praiseOverlay').hidden=true;
  if(!paint())ui.setSpeech(upperGrade()?'頑張った時間を記録したよ。':'がんばった じかんを きろく したよ。',{voice:false});
- // 勉強を おえたら じどうで「ゲームをはじめる」
- if(profile.childPrefs?.gameTicket&&!profile.active){
-  $('gameOpen').scrollIntoView({block:'center',behavior:'smooth'});
-  cancelAuto=autoPress($('gameOpen'),{delay:1100,ok:()=>$('praiseOverlay').hidden&&!profile.active});
- }else{
-  const fresh=syncBackground.newest?.();
-  if(fresh)autoBackground(fresh);else endAutoDemo();
- }
+ const fresh=syncBackground.newest?.();
+ if(fresh)autoBackground(fresh);else endAutoDemo();
 }
 // ゲームの ほしで あたらしい はいけいが ひらいたら: じどうで きせかえを ひらき、その はいけいを えらんで とじる
 function autoBackground(id){
@@ -280,7 +278,12 @@ function showStudyNudge(){
  if(!$('praiseOverlay').hidden||dialog.open){setTimeout(showStudyNudge,3000);return}
  $('studyNudge').hidden=false;
  // とどいて すこし したら じどうで はじまる
- cancelAuto();cancelAuto=autoPress($('studyNudgeGo'),{delay:1800,ok:()=>!$('studyNudge').hidden&&!profile.active});
+ cancelAuto();
+ const timer=setTimeout(()=>{
+  if($('studyNudge').hidden||profile.active)return;
+  transact(start)();
+ },1800);
+ cancelAuto=()=>clearTimeout(timer);
  ui.setSpeech(upperGrade()?'勉強を始めよう！':'べんきょうを はじめよう！',{voice:false});
 }
 let progressFrame = 0;
@@ -389,7 +392,6 @@ function stopTime(run,now){
 async function start(){
  await load();
  if(profile.active){paint();return}
- await syncGoal.slideTo?.(FAST_GOAL);
  const subject=$('subject').value,goal=FAST_GOAL;
  await load(v=>{
   if(v.active||!v.paired||!v.nick||(!demo&&!v.pin))return false;
@@ -596,12 +598,11 @@ async function init(){
  miniGame=mountMiniGame({onFinish:()=>{gameFromHome=false;closePraiseNow();$('gameOpen').focus({preventScroll:true})},
   onClose:()=>{
    if(!gameFromHome){$('praiseClose').focus({preventScroll:true});return}
-   gameFromHome=false;$('praiseOverlay').hidden=true;paint();$('gameOpen').focus({preventScroll:true});
+   gameFromHome=false;bgHold=false;$('praiseOverlay').hidden=true;endAutoDemo();paint();$('gameOpen').focus({preventScroll:true});
   },
   // あそびおえたら ゲームの けんを つかい、もらった ほしを ためる
   onReward:n=>{load(v=>{const child=v.childPrefs??={};child.gameTicket=false;if(n>0)child.gameStars=starsOf(child)+n}).then(updateGameBtn,()=>{})}});
  $('gameOpen').onclick=openGameFromHome;
- $('studyNudgeGo').onclick=()=>{$('studyNudge').hidden=true;transact(start)()};
  $('studyNudgeClose').onclick=()=>{cancelAuto();$('studyNudge').hidden=true;endAutoDemo()};
  $('demoTry').onclick=()=>transact(tryDemo)();
  $('praiseClose').onclick=closePraise;$('pauseBtn').onclick=transact(pauseTimer);$('unlockBtn').onclick=transact(unlock);

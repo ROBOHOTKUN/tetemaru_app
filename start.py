@@ -13,7 +13,7 @@ def main():
     lan = parser.parse_args().lan
     folder = Path(__file__).resolve().parent
     handler = partial(SimpleHTTPRequestHandler, directory=str(folder))
-    port = 18764 if lan else 18827
+    port = 18764 if lan else 18828
     host = "0.0.0.0" if lan else "127.0.0.1"
     try:
         server = ThreadingHTTPServer((host, port), handler)
