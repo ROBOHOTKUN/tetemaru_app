@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7F3">
+<title>ててまる 学習記録</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dashboard.css">
+<script src="selection-motion.js"></script>
+<script src="data.js"></script>
+<link rel="stylesheet" href="glass-theme.css">
+</head>
+<body>
+<div class="phone dashboard record-page">
+
+  <header class="header">
+    <div class="header-row">
+      <div>
+        <h1 class="header-title" id="pageTitle">学習記録</h1>
+        <span class="header-sub" hidden></span>
+      </div>
+      <a class="avatar back-btn pressable" id="backToRole" href="trial.html" aria-label="もどる">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="journal-layout" id="childJournal" hidden>
+    <div class="level-picker period-picker" id="periodPicker" role="group" aria-label="記録の期間">
+      <button type="button" class="level-btn active" data-period="day" aria-pressed="true">日</button>
+      <button type="button" class="level-btn" data-period="week" aria-pressed="false">週</button>
+      <button type="button" class="level-btn" data-period="month" aria-pressed="false">月</button>
+    </div>
+    <section class="card period-card" aria-labelledby="periodDate">
+      <div class="period-nav">
+        <button type="button" class="subject-close" id="periodPrev" aria-label="前の日">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <h2 class="section-title" id="periodDate"></h2>
+        <button type="button" class="subject-close" id="periodNext" aria-label="次の日">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="period-summary" id="periodSummary" aria-live="polite" aria-atomic="true"></div>
+    </section>
+  </main>
+  <main class="journal-layout" id="parentJournal" hidden>
+  <section class="parent-history" id="parentActivity" aria-label="学習の記録"></section>
+  <section class="journal-entries">
+  <div class="entry-heading">
+    <h2 class="section-title" id="entriesTitle">日ごとの記録</h2>
+    <button type="button" class="subject-trigger" id="subjectFilter" aria-haspopup="dialog" aria-controls="subjectSheet" disabled>
+      <span id="filterLabel">すべての教科</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+  <dialog class="subject-sheet" id="subjectSheet" aria-labelledby="subjectTitle">
+    <div class="subject-sheet-head">
+      <h2 class="section-title" id="subjectTitle">きょうかをえらぶ</h2>
+      <button type="button" class="subject-close" id="closeSubjects" aria-label="閉じる"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="subject-options" id="subjectOptions" role="group" aria-labelledby="subjectTitle"></div>
+  </dialog>
+  <div class="log-list" id="logList"></div>
+  </section>
+  </main>
+  <p class="record-message" id="recordMessage" role="status"></p>
+  <nav class="tabbar child-tabbar record-tabbar" id="logTabbar">
+    <tete-glass class="dock-base" aria-hidden="true"></tete-glass>
+    <tete-glass class="dock-pick" aria-hidden="true"></tete-glass>
+    <a class="tab child-tab" href="child.html" id="homeTab">
+      <span class="child-tab-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/></svg>
+      </span>
+      ホーム
+    </a>
+    <a class="tab child-tab active" id="logTab" href="study-log.html" aria-current="page">
+      <span class="child-tab-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </span>
+      <span id="logTabLabel">きろく</span>
+    </a>
+  </nav>
+</div>
+
+<script type="module">
+try {
+  await import('./zip-log.js');
+} catch (error) {
+  console.error('記録画面を起動できませんでした', error);
+  const status = document.getElementById('recordMessage');
+  const retry = document.createElement('a');
+  retry.href = location.href;
+  retry.textContent = 'もう一度ひらく';
+  status.replaceChildren('きろくを読みこめませんでした。 ', retry);
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once:true});
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration) registration.update().catch(console.error);
+  }
+}
+</script>
+</body>
+</html>

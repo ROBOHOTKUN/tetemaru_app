@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7F3">
+<title>ててまる こども画面</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="fit-screen.css">
+<script src="selection-motion.js"></script>
+
+<script src="voice.js"></script>
+<link rel="preload" href="./home-idle.png" as="image">
+<link rel="stylesheet" href="glass-theme.css">
+</head>
+<body>
+<div class="phone child-bg is-intro" id="childPhone">
+
+  <div class="child-topbar intro-item"><a class="pill-btn" href="trial.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg>ホームに戻る</a> <span class="quick-mode-label" id="demoLabel" hidden>発表用デモ</span>
+    <!-- よびかた: 今の呼び名を出し、押すと専用のシートで変える -->
+    <button type="button" class="name-badge pressable" id="nameBadge" aria-haspopup="dialog" aria-label="ててまるの よびかたを かえる" hidden>
+      <span class="name-badge-avatar" id="nameBadgeInitial" aria-hidden="true">ゆ</span>
+      <span class="name-badge-text" id="nameBadgeText">ゆい</span>
+      <svg class="name-badge-pen" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+    </button>
+    <!-- はいけいの きせかえ(べんきょうすると ふえる) -->
+    <button type="button" class="pill-btn bg-btn pressable" id="bgBtn" aria-haspopup="dialog" aria-label="はいけいを かえる">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.8" fill="currentColor" stroke="none"/><path d="M21 16l-5-5-9 9"/></svg>
+    </button>
+    <button type="button" class="pill-btn voice-fixed" id="voiceToggle" aria-pressed="false" aria-disabled="true" aria-label="ててまるの声は オフ です">
+      <span class="voice-on">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="4 9 9 9 13 5 13 19 9 15 4 15" fill="currentColor" stroke="none"/><path d="M16 8a5 5 0 0 1 0 8"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        こえ オン
+      </span>
+      <span class="voice-off">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="4 9 9 9 13 5 13 19 9 15 4 15" fill="currentColor" stroke="none"/><line x1="16" y1="8" x2="21" y2="13"/><line x1="21" y1="8" x2="16" y2="13"/></svg>
+        こえ オフ
+      </span>
+    </button>
+  </div>
+
+  <main class="content child-content">
+
+    <section class="study-companion" aria-labelledby="studyRoomTitle">
+    <h1 class="study-room-title" id="studyRoomTitle">ててまるの勉強部屋</h1>
+    <span class="speech intro-item" id="speech" aria-live="polite">やあ!いっしょに がんばろう!</span>
+
+    <!-- ててまる(3D)を中心に、まわりへUIを広げる -->
+    <section class="stage is-collapsed" id="stage" aria-label="ててまる">
+      <!-- stage-fit: 一画面レイアウト(fit-screen.css)で まとめて ちぢめるための つつみ。CSSが なければ 何も しない -->
+      <div class="stage-fit">
+      <div class="orbit" aria-hidden="true"></div>
+
+      <plush-pal data-motion="intro" class="tetemaru-btn" id="mainPal"><img src="./home-idle.png" alt="ててまる"></plush-pal>
+
+      <!-- 左上: なかよし度 -->
+      <button type="button" id="affinityMeter" class="satellite sat-tl" aria-haspopup="dialog" aria-controls="affinitySheet" aria-label="なかよし度 15%、くわしく みる">
+      <svg class="affinity-heart" viewBox="0 0 24 24" width="46" height="46" aria-hidden="true">
+        <defs>
+          <clipPath id="heartClip"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></clipPath>
+          <linearGradient id="heartWater" x2="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="var(--pink-soft)"/><stop offset="1" stop-color="var(--coral)"/>
+          </linearGradient>
+        </defs>
+        <path class="affinity-heart-bg" d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/>
+        <g clip-path="url(#heartClip)">
+          <g id="affinityWaveGroup" class="affinity-wave-group" style="transform:translateY(15px)">
+            <path class="affinity-wave-back" d="M-24 -1.3q3 -2.8 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0v28h-72z"/>
+            <path class="affinity-wave-front" d="M-24 0q3 3.6 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0v28h-72z"/>
+          </g>
+        </g>
+        <path class="affinity-heart-line" d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/>
+      </svg>
+        <span class="sat-value" id="affinityPct">15%</span>
+        <span class="sat-label"><span data-upper-copy="仲良し度">なかよし度</span></span>
+      </button>
+
+      <!-- 右上: きょうのがんばり -->
+      <button type="button" id="effortBtn" class="satellite sat-tr" aria-haspopup="dialog" aria-controls="effortSheet" aria-label="がんばり 0ふん、くわしく みる">
+        <span class="sat-ring" aria-hidden="true"><span></span></span>
+        <span class="sat-value">0ふん</span>
+        <span class="sat-label"><span data-upper-copy="頑張り">がんばり</span></span>
+      </button>
+
+      <!-- 左下: あたたかさ -->
+      <button class="satellite sat-bl" id="heatSat" aria-haspopup="dialog" aria-label="ててまるの あたたかさを かえる">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 11v6" stroke-width="3"/></svg>
+        <span class="sat-value" id="heatSatValue">37ど</span>
+        <span class="sat-label"><span data-upper-copy="温かさ">あたたかさ</span></span>
+      </button>
+
+      <!-- 右下: ぎゅっ -->
+      <button class="satellite sat-br sat-accent" id="hugBtn" aria-label="ててまるを ぎゅっと する">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg>
+        <span class="sat-value">ぎゅっ</span>
+        <span class="sat-label">する</span>
+      </button>
+      </div>
+    </section>
+
+    <span class="swipe-hint"><span data-upper-copy="ててまるをなぞると回るよ">ててまるを なぞると まわるよ</span></span>
+    <div id="affinityToast" class="affinity-toast" role="status"></div>
+
+    </section>
+
+    <!-- 今日の目標 -->
+    <section class="child-card goal-card intro-item" aria-labelledby="studyGoalTitle">
+      <h2 class="child-goal-label" id="studyGoalTitle"><span data-upper-copy="今日の目標">きょうの もくひょう</span></h2>
+      <details class="study-goal-details">
+        <summary><span class="child-goal-value goal-summary" id="goalSummary">さんすう を 10ぷん</span><span class="goal-edit">科目選択</span></summary>
+      <!-- なにを・なんぷん を選ぶチップ(goal-picker.js)。値は下の select が持つ -->
+        <div class="goal-picker" id="goalPicker"></div>
+      </details>
+      <div hidden><select id="subject" aria-label="きょうの きょうか"></select><select id="goal" aria-label="きょうの めあて"></select></div>
+      <!-- 2かいめからは、おすと ててまるの おしらせから デモが はじまる -->
+      <button type="button" class="start-btn demo-try-btn" id="demoTry" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20"/></svg>
+        <span>デモを試す</span>
+      </button>
+      <!-- 勉強を おえると あそべる ごほうびの ゲーム(1かいの 勉強で 1かい) -->
+      <button type="button" class="game-btn is-locked" id="gameOpen" disabled aria-describedby="gameLockNote">
+        <svg class="game-btn-lock" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <svg class="game-btn-star" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
+        <span data-upper-copy="ゲームを始める">ゲームをはじめる</span>
+      </button>
+      <p class="game-lock-note" id="gameLockNote">べんきょうを おえると あそべるよ</p>
+    </section>
+  </main>
+
+  <!-- あたたかさの調整(下から出るシート) -->
+  <div class="sheet" id="heatSheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="heatTitle">
+      <span class="sheet-grip" aria-hidden="true"></span>
+      <span class="setting-label-top child-card-title" id="heatTitle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c2 3-2 4-1 7 1-1 2-1 3 0 1 2-1 4-3 4-3 0-5-2-5-5 0-3 2-4 2-6 1 1 1 2 1 3z"/><path d="M9 17a3 3 0 0 0 6 0"/></svg>
+        <span data-upper-copy="ててまるの温かさ">ててまるの あたたかさ</span>
+      </span>
+      <!-- ぬいぐるみ自体を温めるヒーター。ぎゅっとしたときに服の上から温かく感じる、やけどしない範囲(34〜40ど) -->
+      <div class="heat-modes" role="group" aria-label="温度調整モード">
+        <button type="button" data-heat-mode="auto">自動</button>
+        <button type="button" data-heat-mode="manual">手動</button>
+      </div>
+      <div class="heat-settings">
+      <div class="heat-readout" aria-live="polite">
+        <span>設定温度</span>
+        <span class="temp-value" id="heatLabel">37ど</span>
+        <span class="heat-zone" id="heatZone">ひとはだ</span>
+      </div>
+      <p class="heat-note" id="heatNote">ぎゅっと すると、ひとはだ くらいの ぬくもり。</p>
+      <div class="temp-row">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M5 7l14 10M19 7L5 17M2 12h20"/></svg>
+        <input id="heat" type="range" min="34" max="40" step="1" value="37" aria-label="ててまるのあたたかさ" aria-valuetext="37ど ひとはだ">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>
+      </div>
+      <div class="heat-ticks" aria-hidden="true"><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span></div>
+      <button type="button" class="heat-off" id="heatOff" aria-pressed="false">あたためを とめる</button>
+      <p class="heat-safety"><span data-upper-copy="選べる温度は34度から40度までだよ。">えらべる おんどは 34ど から 40ど までだよ。</span></p>
+      </div>
+      <button class="sheet-close pressable" data-close>閉じる</button>
+    </div>
+  </div>
+
+
+  <!-- よびかたを かえる(専用のシート) -->
+  <div class="sheet name-sheet" id="nameSheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <form class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="nameTitle" id="nameForm" novalidate>
+      <span class="sheet-grip" aria-hidden="true"></span>
+      <span class="setting-label-top child-card-title" id="nameTitle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <span data-upper-copy="ててまるの呼び方">ててまるの よびかた</span>
+      </span>
+      <!-- 入れた名前で ててまるが どう呼ぶか、その場で見せる -->
+      <div class="name-preview">
+        <img src="./friend-front.png" width="48" height="48" alt="">
+        <p class="name-preview-bubble" aria-live="polite"><span id="namePreview">ゆい</span><span data-upper-copy="、今日は何をやってみる？">、きょうは なにを やってみる？</span></p>
+      </div>
+      <label class="name-field">
+        <span class="goal-pick-label"><span data-upper-copy="呼んでほしい名前">よんでほしい なまえ</span></span>
+        <input id="nameInput" name="nick" maxlength="12" autocomplete="off" enterkeyhint="done" required>
+      </label>
+      <div class="name-suffix" role="group" aria-label="なまえの うしろに つける ことば">
+        <button type="button" class="name-chip" data-suffix="">そのまま</button>
+        <button type="button" class="name-chip" data-suffix="ちゃん">ちゃん</button>
+        <button type="button" class="name-chip" data-suffix="くん">くん</button>
+        <button type="button" class="name-chip" data-suffix="さん">さん</button>
+      </div>
+      <p class="name-error" id="nameError" role="alert"></p>
+      <button type="submit" class="sheet-close pressable"><span data-upper-copy="この名前にする">この なまえに する</span></button>
+      <button type="button" class="name-cancel" data-close><span data-upper-copy="戻る">もどる</span></button>
+    </form>
+  </div>
+
+  <!-- 学習中ロックオーバーレイ -->
+  <div class="lock-overlay hidden" id="lockOverlay" role="dialog" aria-modal="true" aria-label="学習ロック中">
+    <div class="lock-icon-wrap"><plush-pal data-motion="idle" class="lock-canvas" id="lockPal"></plush-pal>
+      <span class="lock-badge" aria-hidden="true">
+        <svg class="badge-lock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <svg class="badge-moon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </span>
+      <!-- きゅうけいちゅうに ててまるの頭の上へ ふわふわ上がる Zzz -->
+      <span class="lock-zzz" aria-hidden="true"><span>z</span><span>z</span><span>Z</span></span>
+    </div>
+    <div class="lock-title">がくしゅうロック中</div>
+    <div class="lock-sub">この画面で ててまると いっしょに<br>おべんきょうしよう</div>
+
+    <div class="timer" id="timer">00:00</div>
+    <div class="lock-progress-track"><div class="lock-progress-fill" id="lockProgressFill" data-live-progress></div></div>
+    <div class="lock-goal-label" id="lockGoalLabel">もくひょう:さんすうを 10ぷん</div>
+
+    <div class="allowed-box">
+      <button type="button" id="pauseBtn" class="allowed-item pill-btn">
+        <svg class="pause-rest-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <svg class="pause-back-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg>
+        <span id="pauseLabel">きゅうけい する</span>
+      </button>
+    </div>
+
+    <button type="button" class="unlock-btn" id="unlockBtn">
+      <span id="unlockLabel"><span data-upper-copy="パスワードで終わる">パスワードで おわる</span></span>
+    </button>
+  </div>
+
+  <!-- 勉強が おわったあとの ほめる がめん -->
+  <div class="praise-overlay" id="praiseOverlay" role="dialog" aria-modal="true" aria-labelledby="praiseTitle" hidden>
+    <div class="praise-decor" aria-hidden="true">
+    <div class="praise-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="praise-rays" aria-hidden="true"></div>
+    </div>
+    <div class="praise-content">
+    <div class="praise-pal-wrap"><plush-pal data-motion="idle" class="praise-pal" id="praisePal"></plush-pal></div>
+    <p class="praise-kicker"><span data-upper-copy="勉強が終わったよ！">べんきょう おわり！</span></p>
+    <h2 class="praise-title" id="praiseTitle">よく がんばったね！</h2>
+    <div class="praise-card">
+      <span class="praise-subject" id="praiseSubject">しゃかい</span>
+      <span class="praise-time"><b id="praiseMinutes">5</b><small>ふん</small></span>
+      <span class="praise-note"><span data-upper-copy="勉強したよ">べんきょう したよ</span></span>
+    </div>
+    <div class="praise-stars" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>
+    </div>
+    <p class="praise-msg" id="praiseMsg">ててまるも うれしいよ。</p>
+    <button type="button" class="start-btn praise-btn" id="praiseClose">やったー！</button>
+    </div>
+
+    <!-- 勉強後のゲーム選択。内容は minigame.js が表示する。 -->
+    <section class="mini-game" id="miniGame" aria-label="ごほうびの ミニゲーム" hidden></section>
+  </div>
+
+  <!-- ててまるからの おしらせ(ひらいて 15びょう たつと とどく) -->
+  <div class="tete-notice" id="studyNudge" role="status" hidden>
+    <div class="tete-notice-main">
+      <span class="tete-notice-text"><span class="tete-notice-app">ててまる<small>いま</small></span><b>べんきょうを はじめよう！</b><span class="tete-notice-sub">もうすぐ べんきょうが はじまるよ</span></span>
+    </div>
+    <button type="button" class="tete-notice-close" id="studyNudgeClose" aria-label="おしらせを とじる">×</button>
+  </div>
+
+  <nav class="tabbar child-tabbar">
+    <tete-glass class="dock-base" aria-hidden="true"></tete-glass>
+    <tete-glass class="dock-pick" aria-hidden="true"></tete-glass>
+    <a class="tab child-tab active" href="child.html" aria-current="page">
+      <span class="child-tab-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/></svg>
+      </span>
+      ホーム
+    </a>
+    <a class="tab child-tab" id="childLogLink" href="study-log.html?role=child">
+      <span class="child-tab-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </span>
+      <span data-upper-copy="記録">きろく</span>
+    </a>
+  </nav>
+</div>
+
+<!-- なかよし度の くわしい ようす -->
+<dialog class="flow-sheet affinity-sheet" id="affinitySheet" aria-labelledby="affinityTitle" aria-describedby="affinityStatus affinityNext affinityHint">
+  <form method="dialog" class="flow-content">
+    <div class="aff-head">
+      <div>
+        <h2 id="affinityTitle"><span data-upper-copy="ててまるとの仲良し度">ててまるとの なかよし度</span></h2>
+        <p class="aff-level" id="affinityStatus">はじめまして</p>
+      </div>
+      <p class="aff-score"><b id="affinityScore">15</b>%</p>
+    </div>
+    <div class="aff-bar" aria-hidden="true"><i id="affinityBarFill"></i><span style="left:30%"></span><span style="left:60%"></span><span style="left:90%"></span></div>
+    <p class="aff-next" id="affinityNext">あと 15% で「なかよし」に なるよ</p>
+    <ol class="aff-steps" id="affinitySteps"><li data-min="0"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg><b>はじめまして</b><small>0%〜</small></li><li data-min="30"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg><b>なかよし</b><small>30%〜</small></li><li data-min="60"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg><b>だいしんゆう</b><small>60%〜</small></li><li data-min="90"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg><b>ずっといっしょ</b><small>90%〜</small></li></ol>
+    <div class="aff-tips" id="affinityHint">
+      <p class="aff-tips-title"><span data-upper-copy="仲良しになるには">なかよしに なるには</span></p>
+      <p><span class="aff-up">＋5%</span> <span data-upper-copy="一緒に勉強した日">いっしょに べんきょう した ひ</span></p>
+      <p><span class="aff-down">−2%</span> <span data-upper-copy="お休みの日が続くと1日ごと">おやすみの ひが つづくと 1にちごと</span></p>
+    </div>
+    <button type="submit" class="flow-primary"><span data-upper-copy="閉じる">とじる</span></button>
+  </form>
+</dialog>
+
+<!-- がんばり(きょう 勉強した じかん)の くわしい ようす -->
+<dialog class="flow-sheet effort-sheet" id="effortSheet" aria-labelledby="effortTitle">
+  <form method="dialog" class="flow-content">
+    <h2 id="effortTitle"><span data-upper-copy="今日の頑張り">きょうの がんばり</span></h2>
+    <div class="effort-total"><b id="effortTotal">0ふん</b><span id="effortCount">まだ べんきょう していないよ</span></div>
+    <ul class="effort-list" id="effortList"></ul>
+    <a class="flow-secondary effort-log" href="study-log.html?role=child"><span data-upper-copy="記録を見る">きろくを みる</span></a>
+    <button type="submit" class="flow-primary"><span data-upper-copy="閉じる">とじる</span></button>
+  </form>
+</dialog>
+
+<!-- はいけいの きせかえ -->
+<dialog class="flow-sheet bg-sheet" id="bgSheet" aria-labelledby="bgTitle" aria-describedby="bgNext">
+  <form method="dialog" class="flow-content">
+    <h2 id="bgTitle"><span data-upper-copy="背景を選ぼう">はいけいを えらぼう</span></h2>
+    <p class="bg-total"><span data-upper-copy="持っている星">もっている ほし</span> <b id="bgTotal">10こ</b></p>
+    <p class="bg-next" id="bgNext"></p>
+    <div class="bg-grid" id="bgGrid"></div>
+    <button type="submit" class="flow-primary"><span data-upper-copy="閉じる">とじる</span></button>
+  </form>
+</dialog>
+
+<dialog class="flow-sheet" id="flow" aria-labelledby="sheetTitle"><div class="flow-content" id="flowContent"></div></dialog>
+<script>
+{
+  if (document.documentElement.dataset.tabArrival === 'home') {
+    document.getElementById('childPhone').classList.remove('is-intro');
+    document.getElementById('stage').classList.remove('is-collapsed');
+    document.getElementById('mainPal').dataset.motion = 'idle';
+    // Paint the home and its portrait before decoding the model or compiling shaders.
+    requestAnimationFrame(() => requestAnimationFrame(async () => {
+      const [slide] = document.querySelector('.dock-pick').getAnimations();
+      if (slide) await slide.finished.catch(() => {});
+      import('./viewer.js');
+    }));
+  } else {
+    import('./viewer.js');
+  }
+}
+</script>
+<script type="module" src="./child-study.js"></script></body></html>

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#FFF7F3">
+  <title>ててまる クレーン</title>
+  <link rel="icon" type="image/png" href="../../friend-front.png">
+  <link rel="stylesheet" href="../game-glass.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Top HUD Bar (~46px) -->
+    <header class="top-hud">
+      <div class="hud-metrics">
+        <span class="hud-pill hud-plays" id="hudPlays">のこり 5回</span>
+        <span class="hud-pill hud-score" id="hudScore">スコア 0</span>
+        <span class="hud-pill hud-timer" id="hudTimer">⏱ 3:00</span>
+      </div>
+      <div class="hud-controls">
+        <button type="button" class="hud-btn" id="pauseBtn" aria-label="ポーズ">⏸</button>
+        <button type="button" class="hud-btn" id="soundBtn" aria-label="おとをオフにする" aria-pressed="false">🔊</button>
+        <button type="button" class="hud-btn hud-help" id="helpBtn" aria-label="あそびかた">?</button>
+      </div>
+    </header>
+
+    <!-- 2. Compact Info Strip -->
+    <div class="info-strip" id="infoStrip">
+      <span class="strip-rule" id="stripRule">💪 アームつよめ</span>
+      <span class="caught-tray" id="caughtTray">🎁 ゲット 0個</span>
+    </div>
+
+    <!-- 3. Full-Height Flex Canvas Stage -->
+    <main class="stage-card">
+      <div class="stage-wrap">
+        <canvas class="game-canvas" id="craneCanvas" aria-label="ててまる クレーン ゲーム画面"></canvas>
+
+        <!-- Floating Onboarding Guide Banner -->
+        <div class="guide-banner" id="guideBanner" hidden>
+          <div class="guide-pill">
+            <span class="guide-text" id="guideText">① ◀ ▶ ボタンか画面なぞりでクレーンをうごかそう！</span>
+            <button type="button" class="guide-dismiss-btn" id="dismissGuideBtn" aria-label="ガイドをとじる">×</button>
+          </div>
+        </div>
+
+        <!-- Title Overlay -->
+        <div class="stage-overlay is-translucent" id="titleOverlay">
+          <div class="modal-card title-card">
+            <div class="title-hero">
+              <img class="hero-avatar" src="../../friend-front.png" alt="ててまる">
+              <div class="title-head-text">
+                <h1 class="modal-title is-coral">ててまる クレーン</h1>
+                <p class="modal-sub">アームをねらって 景品をゲットしよう！</p>
+              </div>
+            </div>
+
+            <div class="title-steps" aria-label="あそびかた3ステップ">
+              <span class="title-step">① ◀▶でうごかす</span>
+              <span class="title-step-arrow" aria-hidden="true">→</span>
+              <span class="title-step">② ⬇つかむ！</span>
+              <span class="title-step-arrow" aria-hidden="true">→</span>
+              <span class="title-step">③ 景品をゲット！</span>
+            </div>
+
+            <div class="setup-preview-box">
+              <div class="preview-row">
+                <span class="preview-tag">きょうのマシン</span>
+                <span class="preview-val" id="previewRule">💪 アームつよめ</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-tag">おたすけパワー</span>
+                <span class="preview-val" id="previewPower">💪 ぎゅっと強化（2回）</span>
+              </div>
+            </div>
+
+            <div class="title-actions">
+              <button type="button" class="secondary-btn" id="rerollBtn">🎲 マシンをかえる</button>
+              <button type="button" class="primary-btn" id="startBtn">スタート！</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Help Overlay -->
+        <div class="stage-overlay is-help" id="helpOverlay" hidden>
+          <div class="modal-card help-card">
+            <h2 class="modal-title is-coral">あそびかた</h2>
+            <p class="modal-sub">5プレイ・3分以内で たくさんゲットしよう！</p>
+            <div class="help-cards">
+              <div class="help-item">
+                <span class="help-num">①</span>
+                <div class="help-body">
+                  <strong class="help-head">◀▶で移動＆⬇つかむ！</strong>
+                  <p class="help-desc">◀ ▶ ボタン長押し（または画面をなぞり）でアームを動かし、「⬇ つかむ！」でキャッチ！</p>
+                </div>
+              </div>
+              <div class="help-item">
+                <span class="help-num">②</span>
+                <div class="help-body">
+                  <strong class="help-head">金カプセル＆レアててまる</strong>
+                  <p class="help-desc">🥚 金カプセルは追加スコアや「＋1プレイ券」が出現！🩷 や 👑 ててまるは高得点！</p>
+                </div>
+              </div>
+              <div class="help-item">
+                <span class="help-num">③</span>
+                <div class="help-body">
+                  <strong class="help-head">5回＆3分勝負</strong>
+                  <p class="help-desc">おたすけパワーも上手に使って、5回のチャンスと3分間でハイスコアを目指そう！</p>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="primary-btn" id="closeHelpBtn">わかった！</button>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div class="stage-overlay" id="pauseOverlay" hidden>
+          <div class="modal-card pause-card">
+            <h2 class="modal-title">ひとやすみ</h2>
+            <p class="modal-sub" id="pauseMeta">のこり 5回 ・ ⏱ 3:00</p>
+            <div class="pause-actions">
+              <button type="button" class="primary-btn" id="resumeBtn">つづける</button>
+              <button type="button" class="secondary-btn" id="restartPauseBtn">🎲 べつのマシンでやり直す</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Overlay -->
+        <div class="stage-overlay" id="resultOverlay" hidden>
+          <div class="modal-card result-card">
+            <div class="result-top">
+              <img class="result-avatar" src="../../friend-front.png" alt="ててまる">
+              <div class="result-stars" id="resultStars" aria-label="スコア評価">★★★</div>
+            </div>
+            <h2 class="modal-title is-coral" id="resultTitle">ぜんぶ おわったよ！🎉</h2>
+            <p class="modal-sub" id="resultSub">おつかれさま！</p>
+            <div class="stats-grid">
+              <div class="stat-cell">
+                <span class="stat-k">スコア</span>
+                <span class="stat-v is-highlight" id="statScore">0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-k">ベスト</span>
+                <span class="stat-v" id="statBest">0</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-k">ゲット数</span>
+                <span class="stat-v" id="statCount">0</span>
+              </div>
+            </div>
+            <div class="result-prizes" id="resultPrizes">まだ ゲットなし</div>
+            <button type="button" class="primary-btn" id="finishGameBtn">おわる</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 4. Bottom Arcade Thumb Console (~104px) -->
+    <footer class="thumb-dock" id="thumbDock">
+      <div class="console-top">
+        <button type="button" class="power-btn" id="powerBtn">
+          <span class="power-btn-icon" id="powerBtnIcon">💪</span>
+          <span class="power-btn-name" id="powerBtnName">ぎゅっと強化</span>
+          <span class="power-btn-uses" id="powerBtnUses">(のこり2)</span>
+        </button>
+        <span class="best-pill" id="hudBest">ベスト 0</span>
+      </div>
+      <div class="console-arcade">
+        <button type="button" class="move-btn" id="moveLeftBtn" aria-label="ひだりへうごかす">◀</button>
+        <button type="button" class="drop-btn" id="dropBtn">⬇ つかむ！</button>
+        <button type="button" class="move-btn" id="moveRightBtn" aria-label="みぎへうごかす">▶</button>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

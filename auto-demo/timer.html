@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7F3">
+<title>ててまる こども画面</title>
+<link rel="stylesheet" href="styles.css">
+<script src="selection-motion.js"></script>
+<script src="data.js"></script><script src="trial-data.js"></script>
+<script src="voice.js"></script>
+<script type="module" src="./viewer.js"></script>
+<link rel="stylesheet" href="glass-theme.css">
+</head>
+<body>
+<div class="phone child-bg is-intro" id="childPhone">
+
+  <div class="child-topbar intro-item"><a class="pill-btn" href="trial.html?mode=sample"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg>ホームに戻る</a> <span class="quick-mode-label">おためしタイマー</span>
+    <button class="pill-btn pressable" id="voiceToggle" aria-pressed="true" aria-label="ててまるの声のON/OFF">
+      <span class="voice-on">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="4 9 9 9 13 5 13 19 9 15 4 15" fill="currentColor" stroke="none"/><path d="M16 8a5 5 0 0 1 0 8"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        こえ オン
+      </span>
+      <span class="voice-off">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="4 9 9 9 13 5 13 19 9 15 4 15" fill="currentColor" stroke="none"/><line x1="16" y1="8" x2="21" y2="13"/><line x1="21" y1="8" x2="16" y2="13"/></svg>
+        こえ オフ
+      </span>
+    </button>
+  </div>
+
+  <main class="content child-content">
+
+    <span class="speech intro-item" id="speech" aria-live="polite">やあ!いっしょに がんばろう!</span>
+
+    <!-- ててまる(3D)を中心に、まわりへUIを広げる -->
+    <section class="stage is-collapsed" id="stage" aria-label="ててまる">
+      <div class="orbit" aria-hidden="true"></div>
+
+      <plush-pal data-motion="intro" class="tetemaru-btn" id="mainPal"></plush-pal>
+
+      <!-- 左上: なかよし度 -->
+      <button type="button" id="affinityMeter" class="satellite sat-tl" aria-haspopup="dialog" aria-controls="affinitySheet" aria-label="なかよし度 15%、くわしく みる">
+      <svg class="affinity-heart" viewBox="0 0 24 24" width="46" height="46" aria-hidden="true">
+        <defs>
+          <clipPath id="heartClip"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></clipPath>
+          <linearGradient id="heartWater" x2="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="var(--pink-soft)"/><stop offset="1" stop-color="var(--coral)"/>
+          </linearGradient>
+        </defs>
+        <path class="affinity-heart-bg" d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/>
+        <g clip-path="url(#heartClip)">
+          <g id="affinityWaveGroup" class="affinity-wave-group" style="transform:translateY(15px)">
+            <path class="affinity-wave-back" d="M-24 -1.3q3 -2.8 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0v28h-72z"/>
+            <path class="affinity-wave-front" d="M-24 0q3 3.6 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0v28h-72z"/>
+          </g>
+        </g>
+        <path class="affinity-heart-line" d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/>
+      </svg>
+        <span class="sat-value" id="affinityPct">15%</span>
+        <span class="sat-label">なかよし度</span>
+      </button>
+
+      <!-- 右上: きょうのがんばり -->
+      <a class="satellite sat-tr" href="sample-log.html" aria-label="がんばり 0時間、きろくを みる">
+        <span class="sat-ring" aria-hidden="true"><span></span></span>
+        <span class="sat-value">0時間</span>
+        <span class="sat-label">がんばり</span>
+      </a>
+
+      <!-- 左下: あたたかさ -->
+      <button class="satellite sat-bl" id="heatSat" aria-haspopup="dialog" aria-label="ててまるの あたたかさを かえる">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 11v6" stroke-width="3"/></svg>
+        <span class="sat-value" id="heatSatValue">36ど</span>
+        <span class="sat-label">あたたかさ</span>
+      </button>
+
+      <!-- 右下: ぎゅっ -->
+      <button class="satellite sat-br sat-accent" id="hugBtn" aria-label="ててまるを ぎゅっと する">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20C12 20 3 14 3 8.5 3 5 5.5 3 8.5 3 10.5 3 12 4.5 12 6 12 4.5 13.5 3 15.5 3 18.5 3 21 5 21 8.5 21 14 12 20 12 20Z"/></svg>
+        <span class="sat-value">ぎゅっ</span>
+        <span class="sat-label">する</span>
+      </button>
+    </section>
+
+    <span class="swipe-hint">ててまるを なぞると まわるよ</span>
+    <div id="affinityToast" class="affinity-toast">なかよし度アップ!</div>
+
+    <!-- 今日の目標 -->
+    <div class="child-card goal-card intro-item">
+      <span class="child-goal-label">きょうの もくひょう</span>
+      <label class="child-goal-value"><select id="subject" aria-label="きょうの きょうか"></select> を 10ぷん</label>
+      <button class="start-btn" id="startBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20"/></svg>
+        はじめる
+      </button>
+    </div>
+  </main>
+
+  <!-- あたたかさの調整(下から出るシート) -->
+  <div class="sheet" id="heatSheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="heatTitle">
+      <span class="sheet-grip" aria-hidden="true"></span>
+      <span class="setting-label-top child-card-title" id="heatTitle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c2 3-2 4-1 7 1-1 2-1 3 0 1 2-1 4-3 4-3 0-5-2-5-5 0-3 2-4 2-6 1 1 1 2 1 3z"/><path d="M9 17a3 3 0 0 0 6 0"/></svg>
+        ててまるの あたたかさ
+      </span>
+      <!-- ぬいぐるみ自体を温めるヒーター。ぎゅっとしたときに服の上から温かく感じる、やけどしない範囲(34〜40ど) -->
+      <div class="heat-modes" role="group" aria-label="温度調整モード">
+        <button type="button" data-heat-mode="auto">自動</button>
+        <button type="button" data-heat-mode="manual">手動</button>
+      </div>
+      <div class="heat-settings">
+      <div class="heat-readout" aria-live="polite">
+        <span>設定温度</span>
+        <span class="temp-value" id="heatLabel">37ど</span>
+        <span class="heat-zone" id="heatZone">ひとはだ</span>
+      </div>
+      <p class="heat-note" id="heatNote">ぎゅっと すると、ひとはだ くらいの ぬくもり。</p>
+      <div class="temp-row">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M5 7l14 10M19 7L5 17M2 12h20"/></svg>
+        <input id="heat" type="range" min="34" max="40" step="1" value="37" aria-label="ててまるのあたたかさ" aria-valuetext="37ど ひとはだ">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>
+      </div>
+      <div class="heat-ticks" aria-hidden="true"><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span></div>
+      <button type="button" class="heat-off" id="heatOff" aria-pressed="false">あたためを とめる</button>
+      <p class="heat-safety">えらべる おんどは 34ど から 40ど までだよ。</p>
+      </div>
+      <button class="sheet-close pressable" data-close>閉じる</button>
+    </div>
+  </div>
+
+
+  <!-- 学習中ロックオーバーレイ -->
+  <div class="lock-overlay hidden" id="lockOverlay" role="dialog" aria-modal="true" aria-label="学習ロック中">
+    <div class="lock-icon-wrap"><plush-pal data-motion="idle" class="lock-canvas"></plush-pal>
+      <span class="lock-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+    </div>
+    <div class="lock-title">がくしゅうロック中</div>
+    <div class="lock-sub">この画面で ててまると いっしょに<br>おべんきょうしよう</div>
+
+    <div class="timer" id="timer">00:00</div>
+    <div class="lock-progress-track"><div class="lock-progress-fill" id="lockProgressFill"></div></div>
+    <div class="lock-goal-label" id="lockGoalLabel">もくひょう:さんすうを 10ぷん</div>
+
+    <button class="unlock-btn" id="unlockBtn">
+      パスワードで おわる
+    </button>
+  </div>
+
+  <nav class="tabbar child-tabbar">
+    <tete-glass class="dock-base" aria-hidden="true"></tete-glass>
+    <tete-glass class="dock-pick" aria-hidden="true"></tete-glass>
+    <a class="tab child-tab active" href="timer.html" aria-current="page">
+      <span class="child-tab-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/></svg>
+      </span>
+      ホーム
+    </a>
+    <a class="tab child-tab" href="sample-log.html">
+      <span class="child-tab-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </span>
+      きろく
+    </a>
+  </nav>
+</div>
+
+<dialog class="flow-sheet" id="affinitySheet" aria-labelledby="affinityTitle" aria-describedby="affinityStatus affinityHint">
+  <form method="dialog" class="flow-content">
+    <h2 id="affinityTitle">ててまるとの なかよし度</h2>
+    <p><strong id="affinityStatus"></strong></p>
+    <p id="affinityHint">いっしょに 勉強した日は、なかよし度が あがるよ。おやすみが つづくと、少しずつ さがるよ。</p>
+    <button type="submit" class="flow-primary">とじる</button>
+  </form>
+</dialog>
+
+<dialog id="trialUnlock" class="flow-sheet" aria-labelledby="trialUnlockTitle">
+  <form class="flow-content">
+    <h2 id="trialUnlockTitle">タイマーを おわる</h2>
+    <label>パスワード<input name="code" type="password" required autocomplete="off"></label>
+    <p>デモでは、すきな文字を入れてね。</p>
+    <button type="submit" class="flow-primary">かいじょする</button>
+    <button type="button" class="flow-secondary">もどる</button>
+  </form>
+</dialog>
+<script type="module">
+import {waveAffinity} from './affinity.js';
+import {mountChildUI,showStudyHours} from './child-ui.js';
+const tetemaru=document.getElementById("mainPal");
+const prefs={heat:readTrial("heat"),heatMode:readTrial("heatMode"),heatOn:readTrial("heatOn"),voice:readTrial("voice"),sleep:readTrial("sleep")};
+const {setSpeech,renderAffinity,celebrateStudy}=mountChildUI(prefs,writeTrial);
+// ---- 学習ロック機能 ----
+const GOAL_SECONDS = 10 * 60; // 今日の目標:10分
+const startBtn = document.getElementById("startBtn");
+const overlay = document.getElementById("lockOverlay");
+const timerEl = document.getElementById("timer");
+const progressFill = document.getElementById("lockProgressFill");
+const unlockBtn = document.getElementById("unlockBtn");
+const trialUnlock = document.getElementById("trialUnlock");
+
+const subject = document.querySelector("#subject");
+subjects.forEach((s,i)=>subject.add(new Option(["さんすう","こくご","えいご","りか","しゃかい"][i],s)));
+subject.value = selectedSubject();
+subject.onchange = () => writeTrial('subject',subject.value);
+let activeRun;
+let elapsed = 0;
+let tickTimer = null;
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return m + ":" + s;
+}
+
+function startLock(resume=false) {
+  if (tickTimer!==null) return;
+  activeRun=beginRun();
+  subject.value=activeRun.subject; document.querySelector("#lockGoalLabel").textContent="もくひょう："+subject.selectedOptions[0].textContent+"を 10ぷん";
+  overlay.classList.remove("hidden");
+  elapsed = Math.max(0,Math.floor((Date.now()-activeRun.start)/1000));
+  timerEl.textContent = formatTime(elapsed);
+  progressFill.style.width = Math.min(100,elapsed/GOAL_SECONDS*100)+"%";
+  tickTimer = setInterval(() => {
+    elapsed = Math.max(0,Math.floor((Date.now()-activeRun.start)/1000));
+    timerEl.textContent = formatTime(elapsed);
+    progressFill.style.width = Math.min(100, (elapsed / GOAL_SECONDS) * 100) + "%";
+  }, 1000);
+  if (!resume) setSpeech(activeRun.subject+"、いっしょに がんばろうね!");
+}
+
+function endLock() {
+  const saved=finishRun(activeRun);
+  if(saved && dayKey(new Date(activeRun.start))===dayKey(today)){
+    effortMs+=readRun('session.'+activeRun.start).end-activeRun.start;
+    showStudyHours(effortMs);
+  }
+  clearInterval(tickTimer); tickTimer=null;
+  overlay.classList.add("hidden"); if(!saved) return;
+  tetemaru.playMotion?.("happy");
+  setSpeech("よくがんばったね!おつかれさま!");
+  updateAffinity(true);
+}
+
+startBtn.addEventListener("click", ()=>startLock());
+
+unlockBtn.addEventListener("click",()=>{
+  trialUnlock.querySelector("form").reset();
+  trialUnlock.showModal();
+});
+trialUnlock.querySelector("button[type=button]").onclick=()=>trialUnlock.close();
+trialUnlock.querySelector("form").onsubmit=e=>{
+  e.preventDefault();
+  if(!e.target.elements.code.value)return;
+  trialUnlock.close();endLock();
+};
+
+function trialAffinityStart(){
+  const saved=JSON.parse(readTrial('affinityStart'));
+  if(saved)return saved;
+  const now=new Date();
+  const anchor={score:getAffinity(),day:dayKey(now),time:now.getTime()};
+  writeTrial('affinityStart',JSON.stringify(anchor));
+  return anchor;
+}
+const affinityStart=trialAffinityStart();
+let displayedScore;
+function updateAffinity(celebrate=false){
+  const dates=new Set();
+  for(const key of Object.keys(localStorage)){
+    if(!key.startsWith(prefix+'session.'))continue;
+    const run=readRun(key.slice(prefix.length));
+    if(run && run.end>=affinityStart.time && run.end-run.start>=60000)dates.add(dayKey(new Date(run.end)));
+  }
+  const pct=waveAffinity(affinityStart.score,affinityStart.day,dates,dayKey(new Date()));
+  if(pct===displayedScore)return;
+  renderAffinity(pct,displayedScore!==undefined);
+  if(celebrate && pct>displayedScore)celebrateStudy();
+  displayedScore=pct;
+}
+function scheduleMidnight(){
+  const next=new Date();
+  next.setHours(24,0,0,0);
+  setTimeout(()=>{updateAffinity();scheduleMidnight();},Math.max(1,next.getTime()-Date.now()));
+}
+updateAffinity();
+scheduleMidnight();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateAffinity();});
+let effortMs=(WEEK_DETAIL.find(d=>d.date===trialTodayKey)||WEEK_DETAIL.at(-1)).sessions.reduce((sum,s)=>sum+sessionMinutes(s)*60000,0);
+tetemaru.addEventListener('pal-reveal',()=>{
+ if(!readRun('active'))setSpeech('やあ！いっしょに がんばろう！');
+},{once:true});
+if(readRun('active'))startLock(true);
+showStudyHours(effortMs);
+</script></body>
+</html>
