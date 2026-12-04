@@ -882,3 +882,39 @@ button:disabled {
     height: 48px;
   }
 }
+
+@media (forced-colors: none) {
+  .info-strip {
+    background: var(--gg-panel);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+    -webkit-backdrop-filter: var(--gg-filter);
+    backdrop-filter: var(--gg-filter);
+  }
+
+  .strip-rule, .guide-dismiss-btn, .title-step, .setup-preview-box, .help-num,
+  .result-prizes, .hero-avatar, .result-avatar,
+  .power-btn, .move-btn, .best-pill {
+    background: var(--gg-control);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+  }
+
+  .drop-btn, .hud-timer.is-urgent {
+    background: var(--gg-primary);
+    box-shadow: var(--gg-shadow);
+  }
+
+  html .hud-score, .best-pill {
+    background-color: color-mix(in srgb, var(--gold) 14%, transparent);
+  }
+
+  html .hud-plays, html .hud-help, .strip-rule, .title-step, .help-num, .power-btn:not(:disabled) {
+    background-color: color-mix(in srgb, var(--accent-tint) 65%, transparent);
+  }
+
+  .move-btn.is-pressed, .move-btn:active:not(:disabled) {
+    background-color: var(--accent-tint);
+    border-color: var(--action);
+  }
+}

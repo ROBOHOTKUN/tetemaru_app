@@ -1,3 +1,4 @@
+import {finishGame, focusGameResult} from '../finish.js';
 import { TOWERS } from './data.js';
 import { generateStage } from './map-gen.js';
 import { createSoundEngine } from './sound.js';
@@ -68,7 +69,7 @@ const els = {
   statWave: document.getElementById('statWave'),
   statHp: document.getElementById('statHp'),
   statProps: document.getElementById('statProps'),
-  playAgainNewMapBtn: document.getElementById('playAgainNewMapBtn'),
+  finishGameBtn: document.getElementById('finishGameBtn'),
 
   helpOverlay: document.getElementById('helpOverlay'),
   closeHelpBtn: document.getElementById('closeHelpBtn'),
@@ -369,7 +370,7 @@ function renderGameResult(result) {
     els.resultMedal.classList.add('is-defeat');
     els.resultMedalLabel.textContent = 'RETRY';
     els.resultTitle.textContent = 'ててまるが びっくりしちゃった…';
-    els.resultSub.textContent = 'もういちど タワーをくみ立てよう！';
+    els.resultSub.textContent = 'よく がんばったね！';
   }
 
   els.statWave.textContent = `${result.wave}/${result.totalWaves}`;
@@ -461,10 +462,11 @@ engine = createTDEngine({
     pausedByHelp = false;
     if (window.parent !== window) {
       const stars = result.medal === 'gold' ? 3 : result.medal === 'silver' ? 2 : 1;
-      window.parent.postMessage({type: 'tetemaru-game-result', stars}, location.origin);
+      window.parent.postMessage({type: 'tetemaru-game-result', stars, score: result.wave}, location.origin);
     }
     renderGameResult(result);
     renderFromSnapshot(engine.getSnapshot());
+    focusGameResult(els.finishGameBtn);
   },
 });
 
@@ -519,7 +521,7 @@ els.resumeBtn.addEventListener('click', () => {
 });
 
 els.restartNewMapBtn.addEventListener('click', restartWithNewMap);
-els.playAgainNewMapBtn.addEventListener('click', restartWithNewMap);
+els.finishGameBtn.addEventListener('click', finishGame);
 
 els.upgradeBtn.addEventListener('click', () => {
   sound.unlock();

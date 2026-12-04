@@ -873,3 +873,43 @@ button:disabled {
     margin: 6px 0 8px;
   }
 }
+
+@media (forced-colors: none) {
+  :is(.setup-preview-box, .title-step, .help-num, .guide-dismiss-btn, .hero-avatar, .result-avatar) {
+    background: var(--gg-control);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+  }
+  .title-step, .help-num, .hud-btn.hud-help, .hud-btn.is-muted {
+    background-color: color-mix(in srgb, var(--accent-tint) 76%, transparent);
+  }
+  .hud-timer.is-urgent { background: var(--gg-primary); }
+
+  .rule-strip {
+    background: var(--gg-panel);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+    -webkit-backdrop-filter: var(--gg-filter);
+    backdrop-filter: var(--gg-filter);
+  }
+
+  :is(.strip-rule, .strip-best, .ball-badge), .firing-btn.is-fast {
+    background: var(--gg-control);
+    box-shadow: var(--gg-shadow);
+    border-color: var(--gg-edge);
+  }
+
+  .strip-rule, .hud-pill.hud-turn {
+    background-color: color-mix(in srgb, var(--accent-tint) 76%, transparent);
+  }
+  .strip-best, .hud-pill.hud-score {
+    background-color: color-mix(in srgb, var(--gold) 14%, transparent);
+  }
+
+  .skill-btn, .firing-btn.is-recall,
+  .firing-btn.is-fast.is-active, .firing-btn.is-fast[aria-pressed="true"] {
+    background: var(--gg-primary);
+    box-shadow: var(--gg-shadow);
+  }
+  .skill-btn:disabled, .firing-btn:disabled { background: var(--gg-control); }
+}

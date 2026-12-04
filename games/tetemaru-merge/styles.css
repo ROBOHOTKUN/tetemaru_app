@@ -864,3 +864,42 @@ button:disabled {
     margin: 6px 0 8px;
   }
 }
+
+@media (forced-colors: none) {
+  :is(.setup-preview-box, .title-step, .help-num, .guide-dismiss-btn, .hero-avatar, .result-avatar) {
+    background: var(--gg-control);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+  }
+  .title-step, .help-num, .hud-btn.hud-help, .hud-btn.is-muted {
+    background-color: color-mix(in srgb, var(--accent-tint) 76%, transparent);
+  }
+  .hud-timer.is-urgent { background: var(--gg-primary); }
+
+  .mood-strip {
+    background: var(--gg-panel);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+    -webkit-backdrop-filter: var(--gg-filter);
+    backdrop-filter: var(--gg-filter);
+  }
+
+  :is(.evo-pip, .quick-reset-btn, .strip-mood) {
+    background: var(--gg-control);
+    box-shadow: var(--gg-shadow);
+    border-color: var(--gg-edge);
+  }
+
+  .strip-mood, .evo-pip.is-unlocked, .hud-pill.hud-score {
+    background-color: color-mix(in srgb, var(--accent-tint) 76%, transparent);
+  }
+
+  .evo-pip.is-current { border-color: var(--action); }
+  .hud-pill.hud-best { background-color: color-mix(in srgb, var(--gold) 14%, transparent); }
+
+  .item-btn {
+    background: var(--gg-primary);
+    box-shadow: var(--gg-shadow);
+  }
+  .item-btn:disabled { background: var(--gg-control); }
+}

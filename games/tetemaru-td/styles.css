@@ -1282,3 +1282,45 @@ button:disabled {
     margin: 6px 0 8px;
   }
 }
+
+@media (forced-colors: none) {
+  .stage-strip {
+    background: var(--gg-panel);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+    -webkit-backdrop-filter: var(--gg-filter);
+    backdrop-filter: var(--gg-filter);
+  }
+
+  :is(.strip-mod, .strip-timer, .title-step, .map-preview-box,
+      .preview-mod-badge, .perk-eyebrow, .perk-option, .perk-icon, .help-num,
+      .guide-dismiss-btn, .tower-btn, .tower-sel-icon,
+      .dock-close-btn, .chip-clear-btn, .status-chip), .dock-action-btn.is-sell, .dock-helper-btn.is-secondary {
+    background: var(--gg-control);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+  }
+
+  .strip-timer.is-urgent, .hud-btn[aria-pressed="true"].hud-speed,
+  .dock-action-btn.is-upgrade:enabled, .dock-helper-btn:not(.is-secondary), .tower-rec-badge {
+    background: var(--gg-primary);
+    border-color: var(--gg-edge);
+    box-shadow: var(--gg-shadow);
+  }
+
+  .tower-btn.is-recommended:not(:disabled), .status-chip.is-targeting {
+    background: var(--gg-control);
+    border-color: var(--action);
+  }
+
+  .hud-btn.is-muted {
+    background: var(--gg-control);
+    border-color: var(--action);
+  }
+  .medal-badge, .medal-ribbon { box-shadow: var(--gg-shadow); }
+  .stage-overlay, .stage-overlay.is-translucent {
+    background: color-mix(in srgb, var(--bg) 32%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
